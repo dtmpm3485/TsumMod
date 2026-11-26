@@ -1,0 +1,40 @@
+name: Native iOS framework build
+on:
+  workflow_dispatch:
+  push:
+    branches: [build/native-12.11.0]
+    paths: ['native/**']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: SDK
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+      - name: Build and test
+        run: |
+          cd native
+          c++ -std=c++17 -Wall -Wextra -Werror tests/test_coin.cpp -o "$RUNNER_TEMP/tsum-test"
+          "$RUNNER_TEMP/tsum-test"
+          bash build.sh
+      - name: Verify framework
+        run: |
+          set -euo pipefail
+          BIN=native/build/TsumMod.framework/TsumMod
+          test -s "$BIN"
+          test "$(xcrun lipo -archs "$BIN")" = arm64
+          xcrun otool -hv "$BIN"
+          xcrun otool -D "$BIN" | grep -Fx '@rpath/TsumMod.framework/TsumMod'
+          xcrun vtool -show-build "$BIN" | tee "$RUNNER_TEMP/build-version.txt"
+          grep -Eq 'platform[[:space:]]+IOS$' "$RUNNER_TEMP/build-version.txt"
+          plutil -lint native/build/TsumMod.framework/Info.plist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TsumMod-ios-framework
+          path: native/build/TsumMod.framework/
+          if-no-files-found: error
