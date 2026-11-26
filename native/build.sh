@@ -14,7 +14,7 @@ trap 'rm -rf "$stage"' EXIT
 mkdir "$stage/TsumMod.framework"
 "$IOS_CLANGXX" --target=arm64-apple-ios15.0 -isysroot "$IOS_SDK_PATH" -std=c++17 -O2 -fobjc-arc -fmodules -fvisibility=hidden -Wall -Wextra \
     "$@" -dynamiclib "$root/src/TsumMod.mm" \
-    -framework Foundation -framework UIKit -framework QuartzCore \
+    -framework Foundation -framework UIKit -framework QuartzCore -framework CoreGraphics \
     -Wl,-dead_strip,-install_name,@rpath/TsumMod.framework/TsumMod \
     -o "$stage/TsumMod.framework/TsumMod"
 cp "$root/Info.plist" "$stage/TsumMod.framework/Info.plist"
