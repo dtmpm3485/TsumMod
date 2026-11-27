@@ -19,4 +19,13 @@ int main(){
     for(auto n:{1000000u,10000000u,50000000u,100000000u,200000000u})assert(tsum::evaluate(tsum::pack(true,n,tsum::kCoinMax),123)==n);
     for(auto n:{100000u,500000u,1000000u})assert(tsum::evaluate(tsum::pack(true,n,tsum::kMedalMax),123)==n);
     assert(tsum::evaluate(tsum::pack(false,200000000,tsum::kCoinMax),8)==8);
+    for(auto n:{10000u,100000u,1000000u,10000000u})assert(tsum::evaluateExp(tsum::packExp(1,n,1000),123)==n);
+    for(auto n:{1000u,2500u,5000u,10000u})assert(tsum::evaluateExp(tsum::packExp(2,0,n),500)==500ull*n);
+    assert(tsum::evaluateExp(tsum::packExp(0,10000,1000),~0ull)==~0ull);
+    assert(tsum::evaluateExp(tsum::packExp(1,0,1000),123)==0);
+    assert(tsum::evaluateExp(tsum::packExp(2,0,10000),~0ull)==~0ull);
+    assert(tsum::evaluateExp(tsum::packExp(2,0,10000),0x7fffffffffffffffull)==2147483647u);
+    assert(tsum::evaluateExp(tsum::packExp(2,0,10000),214749)==2147483647u);
+    assert(tsum::packExp(2,0,0)==0&&tsum::packExp(2,0,10001)==0);
+    assert(tsum::packExp(1,1000000001,1)==0);
 }
