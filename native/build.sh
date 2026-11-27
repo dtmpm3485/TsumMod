@@ -18,6 +18,7 @@ mkdir "$stage/TsumMod.framework"
     -Wl,-dead_strip,-install_name,@rpath/TsumMod.framework/TsumMod \
     -o "$stage/TsumMod.framework/TsumMod"
 cp "$root/Info.plist" "$stage/TsumMod.framework/Info.plist"
+cp -R "$root/Resources/." "$stage/TsumMod.framework/"
 mkdir -p "$output/TsumMod.framework"
 cp -R "$stage/TsumMod.framework/." "$output/TsumMod.framework/"
 printf '%s\n' "$output/TsumMod.framework"

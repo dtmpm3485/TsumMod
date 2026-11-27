@@ -6,6 +6,7 @@
 #include <mach/machine.h>
 #include <cstdint>
 #include <cstring>
+#include <cstdlib>
 #include "CoinState.hpp"
 
 namespace {
@@ -16,7 +17,7 @@ constexpr uintptr_t MedalSite=0x498ce8, MedalCode=0x22c0140;
 constexpr uint32_t MedalBranch=0x14789d16;
 constexpr uint32_t MedalTrampoline[]={0xf81f0ff0,0xd0004310,0x9101d210,0x88dffe10,0x36f80090,0x12007a01,0xf84107f0,0x178762e4,0xaa0003e1,0xf84107f0,0x178762e1};
 NSString *const Pref=@"autocat.tsum.native.v1";
-constexpr CGFloat W=340,H=405,Side=48;
+constexpr CGFloat W=340, TitleH=40, ControlH=36, HeaderH=84, ContentH=308, FooterH=94, ActionH=52, ActionY=HeaderH+ContentH+FooterH, H=ActionY+ActionH, Side=48;
 UIColor *Accent(){return [UIColor colorWithRed:.78 green:.72 blue:1 alpha:1];}
 UIColor *Ink(){return [UIColor colorWithRed:.98 green:.96 blue:1 alpha:1];}
 uint32_t *ConfigPointer(){
@@ -70,7 +71,7 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     CGFloat scale=v==self.panel?MIN(.90,MIN(safe.size.width/W,safe.size.height/H)):MIN(1.,MIN(safe.size.width/Side,safe.size.height/Side));
     v.transform=CGAffineTransformMakeScale(scale,scale);
     CGSize z=CGSizeMake(v.bounds.size.width*scale,v.bounds.size.height*scale);
-    if(!self.placed){self.anchor=CGPointMake(CGRectGetMaxX(safe),CGRectGetMidY(safe));self.placed=YES;}
+    if(!self.placed){self.anchor=CGPointMake(CGRectGetMaxX(safe),CGRectGetMidY(safe)-Side/2);self.placed=YES;}
     CGPoint a=self.anchor;
     a.x=MIN(CGRectGetMaxX(safe),MAX(CGRectGetMinX(safe)+z.width,a.x));
     a.y=MIN(CGRectGetMaxY(safe)-z.height,MAX(CGRectGetMinY(safe),a.y));
@@ -78,11 +79,19 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
 }
 @end
 
-@interface TsumController:NSObject<UITextFieldDelegate>
+@interface TsumController:NSObject<UITextFieldDelegate,UIGestureRecognizerDelegate>
 - (void)start;
 @end
 @implementation TsumController{
     TsumSurface *_surface;
+    UIScrollView *_scroll;
+    NSArray<UIView *> *_pages;
+    NSArray<UIButton *> *_tabs;
+    NSArray<UIButton *> *_coinPresets,*_medalPresets;
+    UIImageView *_launcherAnimation;
+    UIPanGestureRecognizer *_panelDrag;
+    CGPoint _lastHold;
+    NSUInteger _pageIndex;
     UITextField *_field,*_medalField;
     UISwitch *_coin,*_medal,*_keepSwitch,*_privacySwitch;
     UILabel *_status,*_medalStatus;
@@ -95,12 +104,36 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
 - (UILabel *)label:(NSString *)name frame:(CGRect)frame size:(CGFloat)size{
     UILabel *v=[[UILabel alloc]initWithFrame:frame];v.text=name;v.textColor=Ink();v.font=[UIFont boldSystemFontOfSize:size];return v;
 }
-- (UIButton *)button:(NSString *)name frame:(CGRect)frame action:(SEL)action{
-    UIButton *b=[UIButton buttonWithType:UIButtonTypeSystem];b.frame=frame;[b setTitle:name forState:UIControlStateNormal];[b setTitleColor:Ink() forState:UIControlStateNormal];b.titleLabel.font=[UIFont boldSystemFontOfSize:15];b.layer.cornerRadius=8;b.layer.borderWidth=1;b.layer.borderColor=[Accent() colorWithAlphaComponent:.54].CGColor;b.backgroundColor=[UIColor colorWithRed:.14 green:.10 blue:.24 alpha:.64];if(action)[b addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];return b;
+- (UILabel *)smallLabel:(NSString *)name frame:(CGRect)frame{
+    UILabel *l=[self label:name frame:frame size:13];l.adjustsFontSizeToFitWidth=YES;l.minimumScaleFactor=.72;return l;
 }
-- (UISwitch *)switchRow:(NSString *)name y:(CGFloat)y action:(SEL)action value:(BOOL)value{
-    UIView *p=_surface.panel;[p addSubview:[self label:name frame:CGRectMake(16,y,235,34) size:15]];
-    UISwitch *s=[[UISwitch alloc]initWithFrame:CGRectZero];s.center=CGPointMake(298,y+17);s.onTintColor=Accent();s.on=value;s.accessibilityLabel=name;[s addTarget:self action:action forControlEvents:UIControlEventValueChanged];[p addSubview:s];return s;
+- (UIButton *)button:(NSString *)name frame:(CGRect)frame action:(SEL)action type:(UIButtonType)type{
+    UIButton *b=[UIButton buttonWithType:type];b.frame=frame;b.layer.cornerRadius=8;
+    b.backgroundColor=[UIColor colorWithRed:.21 green:.16 blue:.33 alpha:.94];
+    b.titleLabel.font=[UIFont boldSystemFontOfSize:14];[b setTitle:name forState:UIControlStateNormal];
+    [b setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];[b setTitleColor:[UIColor colorWithWhite:.8 alpha:.46] forState:UIControlStateDisabled];
+    if(action)[b addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];return b;
+}
+- (UIButton *)button:(NSString *)name frame:(CGRect)frame action:(SEL)action{
+    return [self button:name frame:frame action:action type:UIButtonTypeSystem];
+}
+- (UIButton *)outlinedChoice:(NSString *)name frame:(CGRect)frame action:(SEL)action{
+    UIButton *b=[self button:name frame:frame action:action type:UIButtonTypeCustom];b.layer.borderColor=Accent().CGColor;
+    [b setTitleColor:UIColor.whiteColor forState:UIControlStateSelected];[b setTitleColor:Accent() forState:UIControlStateHighlighted];
+    [b setTitleColor:Accent() forState:(UIControlStateSelected|UIControlStateHighlighted)];return b;
+}
+- (void)styleChoice:(UIButton *)b selected:(BOOL)selected{b.selected=selected;b.layer.borderWidth=selected?1.5:0;}
+- (UISwitch *)switchFor:(NSString *)name right:(CGFloat)right centerY:(CGFloat)y container:(UIView *)container action:(SEL)action value:(BOOL)value{
+    UISwitch *s=[[UISwitch alloc]initWithFrame:CGRectZero];CGSize size=s.intrinsicContentSize;
+    s.frame=CGRectMake(right-size.width,y-size.height/2,size.width,size.height);
+    s.accessibilityLabel=name;s.onTintColor=Accent();s.tintColor=[Accent() colorWithAlphaComponent:.72];s.on=value;
+    if(action)[s addTarget:self action:action forControlEvents:UIControlEventValueChanged];[container addSubview:s];return s;
+}
+- (UISwitch *)switchRow:(NSString *)name y:(CGFloat)y in:(UIView *)page action:(SEL)action value:(BOOL)value{
+    UIView *surface=[[UIView alloc]initWithFrame:CGRectMake(8,y,W-16,40)];
+    surface.backgroundColor=[UIColor colorWithRed:.14 green:.10 blue:.23 alpha:.47];surface.layer.cornerRadius=7;[page addSubview:surface];
+    UISwitch *s=[self switchFor:name right:316 centerY:20 container:surface action:action value:value];
+    [surface addSubview:[self label:name frame:CGRectMake(8,0,CGRectGetMinX(s.frame)-14,40) size:15]];return s;
 }
 - (void)save{
     NSUserDefaults *d=NSUserDefaults.standardUserDefaults;
@@ -141,44 +174,101 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
 #pragma clang diagnostic pop
     return fallback;
 }
-- (UITextField *)amountField:(uint32_t)value y:(CGFloat)y {
-    UITextField *f=[[UITextField alloc]initWithFrame:CGRectMake(151,y,173,34)];f.text=[NSString stringWithFormat:@"%u",value];f.textColor=Ink();f.keyboardType=UIKeyboardTypeNumberPad;f.textAlignment=NSTextAlignmentCenter;f.font=[UIFont monospacedDigitSystemFontOfSize:16 weight:UIFontWeightMedium];f.layer.cornerRadius=8;f.layer.borderWidth=1;f.layer.borderColor=Accent().CGColor;f.delegate=self;f.enabled=_config!=nullptr;[_surface.panel addSubview:f];
+- (UITextField *)amountField:(uint32_t)value in:(UIView *)page{
+    UITextField *f=[[UITextField alloc]initWithFrame:CGRectMake(16,49,308,36)];
+    f.borderStyle=UITextBorderStyleRoundedRect;f.textColor=UIColor.whiteColor;f.font=[UIFont systemFontOfSize:15];
+    f.backgroundColor=[UIColor colorWithRed:.16 green:.12 blue:.27 alpha:.96];f.layer.cornerRadius=7;
+    f.text=[NSString stringWithFormat:@"%u",value];f.keyboardType=UIKeyboardTypeNumberPad;f.returnKeyType=UIReturnKeyDone;
+    f.autocorrectionType=UITextAutocorrectionTypeNo;f.spellCheckingType=UITextSpellCheckingTypeNo;f.delegate=self;f.enabled=_config!=nullptr;[page addSubview:f];
+    [f addTarget:self action:@selector(fieldFocused:) forControlEvents:UIControlEventEditingDidBegin];
     UIToolbar *bar=[[UIToolbar alloc]initWithFrame:CGRectMake(0,0,320,44)];bar.items=@[[[UIBarButtonItem alloc]initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace target:nil action:nil],[[UIBarButtonItem alloc]initWithBarButtonSystemItem:UIBarButtonSystemItemDone target:self action:@selector(done)]];f.inputAccessoryView=bar;return f;
 }
-- (void)addPresets:(NSArray<NSString *> *)names values:(NSArray<NSNumber *> *)values y:(CGFloat)y action:(SEL)action{
-    CGFloat gap=4,width=(308-gap*(names.count-1))/names.count;
+- (NSArray<UIButton *> *)addPresets:(NSArray<NSString *> *)names values:(NSArray<NSNumber *> *)values in:(UIView *)page action:(SEL)action{
+    constexpr CGFloat gap=7,width=(308-2*gap)/3;
+    NSMutableArray<UIButton *> *buttons=[NSMutableArray arrayWithCapacity:names.count];
     for(NSUInteger i=0;i<names.count;i++){
-        UIButton *b=[self button:names[i] frame:CGRectMake(16+i*(width+gap),y,width,30) action:action];
-        b.titleLabel.font=[UIFont boldSystemFontOfSize:12];b.tag=values[i].integerValue;b.enabled=_config!=nullptr;[_surface.panel addSubview:b];
-    }
+        UIButton *b=[self outlinedChoice:names[i] frame:CGRectMake(16+(i%3)*(width+gap),95+(i/3)*43,width,36) action:action];
+        b.tag=values[i].integerValue;b.enabled=_config!=nullptr;[page addSubview:b];[buttons addObject:b];
+    }return [buttons copy];
+}
+- (void)refreshPresets{
+    for(UIButton *b in _coinPresets)[self styleChoice:b selected:(uint32_t)b.tag==_amount];
+    for(UIButton *b in _medalPresets)[self styleChoice:b selected:(uint32_t)b.tag==_medalAmount];
+}
+- (void)selectPage:(UIButton *)sender{
+    if(sender.tag<0||sender.tag>=3)return;
+    [_surface endEditing:YES];_pageIndex=(NSUInteger)sender.tag;
+    _scroll.contentInset=UIEdgeInsetsZero;_scroll.verticalScrollIndicatorInsets=UIEdgeInsetsZero;
+    for(UIView *page in _pages)page.hidden=page.tag!=sender.tag;
+    _scroll.contentSize=_pages[_pageIndex].bounds.size;[_scroll setContentOffset:CGPointZero animated:NO];
+    for(UIButton *tab in _tabs)[self styleChoice:tab selected:tab==sender];
+}
+- (void)fieldFocused:(UITextField *)sender{
+    CGRect rect=[_scroll convertRect:sender.bounds fromView:sender];[_scroll scrollRectToVisible:CGRectInset(rect,0,-9) animated:YES];
 }
 - (void)buildUI{
-    _surface=[[TsumSurface alloc]initWithFrame:CGRectZero];_surface.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
-    UIView *p=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,H)];p.hidden=YES;p.layer.cornerRadius=16;p.clipsToBounds=YES;p.layer.borderColor=[Accent() colorWithAlphaComponent:.54].CGColor;p.layer.borderWidth=1;
+    _surface=[[TsumSurface alloc]initWithFrame:CGRectZero];_surface.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;_surface.backgroundColor=UIColor.clearColor;
+    UIView *p=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,H)];p.hidden=YES;p.backgroundColor=UIColor.clearColor;p.layer.cornerRadius=16;p.clipsToBounds=YES;p.layer.borderColor=[Accent() colorWithAlphaComponent:.54].CGColor;p.layer.borderWidth=1;
     _surface.panel=p;[_surface addSubview:p];
-    UIVisualEffectView *blur=[[UIVisualEffectView alloc]initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleDark]];blur.frame=p.bounds;blur.userInteractionEnabled=NO;[p addSubview:blur];
-    UIView *shade=[[UIView alloc]initWithFrame:p.bounds];shade.backgroundColor=[UIColor colorWithRed:.09 green:.06 blue:.16 alpha:.6];shade.userInteractionEnabled=NO;[p addSubview:shade];
-    UIView *header=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,44)];header.backgroundColor=[UIColor colorWithRed:.14 green:.10 blue:.24 alpha:.64];[p addSubview:header];
-    UILabel *title=[self label:@"AUTOCAT JP" frame:CGRectMake(0,0,W,44) size:17];title.textAlignment=NSTextAlignmentCenter;[header addSubview:title];
-    _coin=[self switchRow:@"コイン指定" y:46 action:@selector(coinChanged) value:_enabled];
-    [p addSubview:[self label:@"コイン数" frame:CGRectMake(16,80,130,34) size:15]];
-    _field=[self amountField:_amount y:80];
-    [self addPresets:@[@"100万",@"1000万",@"5000万",@"1億",@"2億"] values:@[@1000000,@10000000,@50000000,@100000000,@200000000] y:119 action:@selector(coinPreset:)];
-    _status=[self label:@"" frame:CGRectMake(16,151,308,16) size:11];[p addSubview:_status];
-    _medal=[self switchRow:@"メダル指定" y:168 action:@selector(medalChanged) value:_medalEnabled];
-    [p addSubview:[self label:@"メダル数" frame:CGRectMake(16,202,130,34) size:15]];
-    _medalField=[self amountField:_medalAmount y:202];
-    [self addPresets:@[@"10万",@"50万",@"100万"] values:@[@100000,@500000,@1000000] y:241 action:@selector(medalPreset:)];
-    _medalStatus=[self label:@"" frame:CGRectMake(16,273,308,16) size:11];[p addSubview:_medalStatus];
-    _keepSwitch=[self switchRow:@"機能保持" y:290 action:@selector(keepChanged) value:_keep];
-    _privacySwitch=[self switchRow:@"画面収録時の保護" y:324 action:@selector(privacyChanged) value:_privacy];
-    UIButton *logout=[self button:@"ログアウト" frame:CGRectMake(16,361,150,36) action:NULL];logout.enabled=NO;logout.alpha=.45;[p addSubview:logout];
-    [p addSubview:[self button:@"閉じる" frame:CGRectMake(174,361,150,36) action:@selector(closeMenu)]];
-    UIButton *launcher=[self button:@"AC" frame:CGRectMake(0,0,Side,Side) action:@selector(openMenu)];launcher.layer.cornerRadius=Side/2;_surface.launcher=launcher;[_surface addSubview:launcher];
-    for(UIView *v in @[header,launcher]){UIPanGestureRecognizer *g=[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(drag:)];[v addGestureRecognizer:g];}
-    _coin.enabled=_medal.enabled=_config!=nullptr;
-    if(!_config){_status.text=@"対象バイナリ不一致";_status.textColor=UIColor.systemRedColor;}
+    UIVisualEffectView *blur=[[UIVisualEffectView alloc]initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleDark]];blur.frame=CGRectMake(0,0,W,ActionY);blur.clipsToBounds=YES;blur.userInteractionEnabled=NO;[p addSubview:blur];
+    UIView *shade=[[UIView alloc]initWithFrame:blur.contentView.bounds];shade.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;shade.backgroundColor=[UIColor colorWithRed:.09 green:.06 blue:.16 alpha:.56];shade.userInteractionEnabled=NO;[blur.contentView addSubview:shade];
+    UIView *header=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,HeaderH)];header.backgroundColor=[UIColor colorWithRed:.14 green:.10 blue:.24 alpha:.64];[p addSubview:header];
+    UILabel *title=[self label:@"AUTOCAT JP" frame:CGRectMake(16,0,308,TitleH) size:17];title.textAlignment=NSTextAlignmentCenter;[header addSubview:title];
+    NSMutableArray<UIButton *> *tabs=[NSMutableArray arrayWithCapacity:3];constexpr CGFloat tabWidth=(308-14)/3;
+    for(NSInteger i=0;i<3;i++){UIButton *tab=[self outlinedChoice:[NSString stringWithFormat:@"%ld",(long)i+1] frame:CGRectMake(16+i*(tabWidth+7),TitleH,tabWidth,ControlH) action:@selector(selectPage:)];tab.tag=i;[header addSubview:tab];[tabs addObject:tab];}_tabs=[tabs copy];
+    _scroll=[[UIScrollView alloc]initWithFrame:CGRectMake(0,HeaderH,W,ContentH)];_scroll.autoresizingMask=UIViewAutoresizingFlexibleHeight;_scroll.keyboardDismissMode=UIScrollViewKeyboardDismissModeInteractive;_scroll.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;[p addSubview:_scroll];
+    UIView *a=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,ContentH)],*b=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,ContentH)],*c=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,ContentH)];
+    _pages=@[a,b,c];for(NSUInteger i=0;i<_pages.count;i++){_pages[i].tag=i;[_scroll addSubview:_pages[i]];}
+    _coin=[self switchRow:@"コイン指定" y:6 in:a action:@selector(coinChanged) value:_enabled];
+    _field=[self amountField:_amount in:a];_field.accessibilityLabel=@"コイン指定";
+    _coinPresets=[self addPresets:@[@"100万",@"1000万",@"5000万",@"1億",@"2億"] values:@[@1000000,@10000000,@50000000,@100000000,@200000000] in:a action:@selector(coinPreset:)];
+    _status=[self smallLabel:@"" frame:CGRectMake(16,181,308,22)];[a addSubview:_status];
+    _medal=[self switchRow:@"メダル指定" y:6 in:b action:@selector(medalChanged) value:_medalEnabled];
+    _medalField=[self amountField:_medalAmount in:b];_medalField.accessibilityLabel=@"メダル指定";
+    _medalPresets=[self addPresets:@[@"10万",@"50万",@"100万"] values:@[@100000,@500000,@1000000] in:b action:@selector(medalPreset:)];
+    _medalStatus=[self smallLabel:@"" frame:CGRectMake(16,138,308,22)];[b addSubview:_medalStatus];
+    UIView *footer=[[UIView alloc]initWithFrame:CGRectMake(0,ActionY-FooterH,W,FooterH)];footer.autoresizingMask=UIViewAutoresizingFlexibleTopMargin;footer.backgroundColor=[UIColor colorWithRed:.14 green:.10 blue:.24 alpha:.80];[p addSubview:footer];
+    _keepSwitch=[self switchFor:@"機能保持" right:164 centerY:26 container:footer action:@selector(keepChanged) value:_keep];
+    [footer addSubview:[self smallLabel:@"機能保持" frame:CGRectMake(16,5,CGRectGetMinX(_keepSwitch.frame)-22,42)]];
+    UISwitch *logout=[self switchFor:@"ログアウト" right:324 centerY:26 container:footer action:NULL value:NO];logout.enabled=NO;
+    [footer addSubview:[self smallLabel:@"ログアウト" frame:CGRectMake(176,5,CGRectGetMinX(logout.frame)-182,42)]];
+    _privacySwitch=[self switchFor:@"画面収録時の保護" right:324 centerY:68 container:footer action:@selector(privacyChanged) value:_privacy];
+    [footer addSubview:[self smallLabel:@"画面収録時の保護" frame:CGRectMake(16,47,CGRectGetMinX(_privacySwitch.frame)-22,42)]];
+    UIView *actions=[[UIView alloc]initWithFrame:CGRectMake(0,ActionY,W,ActionH)];actions.backgroundColor=[UIColor colorWithRed:.14 green:.10 blue:.24 alpha:.84];[p addSubview:actions];
+    [actions addSubview:[self button:@"アプリ終了" frame:CGRectMake(16,8,148,36) action:@selector(confirmExit)]];
+    [actions addSubview:[self button:@"閉じる" frame:CGRectMake(176,8,148,36) action:@selector(closeMenu)]];
+    UIButton *launcher=[UIButton buttonWithType:UIButtonTypeCustom];launcher.frame=CGRectMake(0,0,Side,Side);launcher.backgroundColor=UIColor.clearColor;launcher.accessibilityLabel=@"AUTOCAT JP メニュー";
+    NSBundle *bundle=[NSBundle bundleForClass:TsumController.class];NSMutableArray<UIImage *> *frames=[NSMutableArray arrayWithCapacity:8];
+    for(NSUInteger i=0;i<8;i++){NSString *name=[NSString stringWithFormat:@"%02lu",(unsigned long)i];NSString *path=[bundle pathForResource:name ofType:@"png" inDirectory:@"MenuIconFrames"];UIImage *frame=path?[UIImage imageWithContentsOfFile:path]:nil;if(!frame)break;[frames addObject:frame];}
+    if(frames.count){UIImageView *icon=[[UIImageView alloc]initWithImage:frames.firstObject];icon.frame=launcher.bounds;icon.contentMode=UIViewContentModeScaleAspectFit;icon.userInteractionEnabled=NO;[launcher addSubview:icon];if(frames.count==8){icon.animationImages=frames;icon.animationDuration=.8;icon.animationRepeatCount=0;_launcherAnimation=icon;[icon startAnimating];}}
+    else{launcher.titleLabel.font=[UIFont boldSystemFontOfSize:12];[launcher setTitle:@"AUTOCAT JP" forState:UIControlStateNormal];[launcher setTitleColor:Accent() forState:UIControlStateNormal];}
+    [launcher addTarget:self action:@selector(openMenu) forControlEvents:UIControlEventTouchUpInside];_surface.launcher=launcher;[_surface addSubview:launcher];
+    UIPanGestureRecognizer *g=[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(drag:)];[launcher addGestureRecognizer:g];
+    _panelDrag=[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(drag:)];_panelDrag.delegate=self;_panelDrag.maximumNumberOfTouches=2;[p addGestureRecognizer:_panelDrag];[_scroll.panGestureRecognizer requireGestureRecognizerToFail:_panelDrag];
+    UILongPressGestureRecognizer *hold=[[UILongPressGestureRecognizer alloc]initWithTarget:self action:@selector(holdDrag:)];hold.minimumPressDuration=.28;hold.allowableMovement=10;hold.cancelsTouchesInView=YES;hold.delegate=self;[p addGestureRecognizer:hold];
+    _coin.enabled=_medal.enabled=_config!=nullptr;if(!_config){_status.text=_medalStatus.text=@"対象バイナリ不一致";_status.textColor=_medalStatus.textColor=UIColor.systemRedColor;}
     _cover=[[UIView alloc]initWithFrame:CGRectZero];_cover.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;_cover.backgroundColor=UIColor.blackColor;_cover.hidden=YES;_cover.userInteractionEnabled=NO;
+    [self refreshPresets];[self selectPage:_tabs.firstObject];
+}
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gesture shouldReceiveTouch:(UITouch *)touch{
+    for(UIView *v=touch.view;v&&v!=_surface.panel;v=v.superview)if([v isKindOfClass:UIControl.class])return NO;
+    return YES;
+}
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gesture{
+    if(gesture!=_panelDrag)return YES;
+    CGPoint p=[gesture locationInView:_surface.panel];
+    return p.y<HeaderH||p.y>=ActionY-FooterH||_panelDrag.numberOfTouches>1;
+}
+- (void)holdDrag:(UILongPressGestureRecognizer *)g{
+    CGPoint p=[g locationInView:_surface];
+    if(g.state==UIGestureRecognizerStateBegan){_lastHold=p;return;}
+    if(g.state==UIGestureRecognizerStateChanged){CGPoint a=_surface.anchor;_surface.anchor=CGPointMake(a.x+p.x-_lastHold.x,a.y+p.y-_lastHold.y);_lastHold=p;[_surface setNeedsLayout];}
+}
+- (void)confirmExit{
+    UIViewController *vc=_window.rootViewController;while(vc.presentedViewController)vc=vc.presentedViewController;if(!vc)return;
+    UIAlertController *a=[UIAlertController alertControllerWithTitle:nil message:@"アプリを終了しますか？" preferredStyle:UIAlertControllerStyleAlert];
+    [a addAction:[UIAlertAction actionWithTitle:@"キャンセル" style:UIAlertActionStyleCancel handler:nil]];
+    [a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDestructive handler:^(__unused UIAlertAction *action){exit(0);}]];[vc presentViewController:a animated:YES completion:nil];
 }
 - (void)attach{
     UIWindow *w=[self activeWindow];if(!w)return;
@@ -197,7 +287,7 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
 }
 - (void)dealloc{[NSNotificationCenter.defaultCenter removeObserver:self];}
 - (void)drag:(UIPanGestureRecognizer *)g{CGPoint d=[g translationInView:_surface];_surface.anchor=CGPointMake(_surface.anchor.x+d.x,_surface.anchor.y+d.y);[g setTranslation:CGPointZero inView:_surface];[_surface setNeedsLayout];}
-- (void)openMenu{_surface.panel.hidden=NO;_surface.launcher.hidden=YES;[_surface setNeedsLayout];}
+- (void)openMenu{_surface.panel.hidden=NO;_surface.launcher.hidden=YES;[_launcherAnimation stopAnimating];[_surface setNeedsLayout];}
 - (void)publish{
     if(_config){Publish(_config,_enabled,_amount,tsum::kCoinMax);Publish(_config+1,_medalEnabled,_medalAmount,tsum::kMedalMax);}
 }
@@ -207,7 +297,7 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     const char *p=field.text.UTF8String;uint32_t n;
     if(!p||!tsum::parse(p,n,medal?tsum::kMedalMax:tsum::kCoinMax)){status.text=medal?@"0〜100,000,000の整数を入力":@"0〜200,000,000の整数を入力";status.textColor=UIColor.systemRedColor;return NO;}
     if(medal)_medalAmount=n;else _amount=n;
-    field.text=[NSString stringWithFormat:@"%u",n];status.text=@"";[self publish];[self save];return YES;
+    field.text=[NSString stringWithFormat:@"%u",n];status.text=@"";[self refreshPresets];[self publish];[self save];return YES;
 }
 - (void)done{
     UITextField *f=_medalField.isFirstResponder?_medalField:_field;
@@ -216,8 +306,8 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
 - (void)textFieldDidEndEditing:(UITextField *)field{[self commitField:field];}
 - (void)closeMenu{
     BOOL coinOK=[self commitField:_field],medalOK=[self commitField:_medalField];
-    if(!coinOK||!medalOK)return;
-    [_surface endEditing:YES];_surface.panel.hidden=YES;_surface.launcher.hidden=NO;[_surface setNeedsLayout];
+    if(!coinOK||!medalOK){[self selectPage:_tabs[coinOK?1:0]];return;}
+    [_surface endEditing:YES];_surface.panel.hidden=YES;_surface.launcher.hidden=NO;[_launcherAnimation startAnimating];[_surface setNeedsLayout];
 }
 - (void)coinChanged{
     if(_coin.on&&![self commitField:_field]){[_coin setOn:NO animated:YES];return;}
