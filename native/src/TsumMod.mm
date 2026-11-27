@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <cstring>
 #include <cstdlib>
+#include <cmath>
 #include "CoinState.hpp"
 
 namespace {
@@ -61,16 +62,71 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
 @property(nonatomic,strong) UIButton *launcher;
 @property(nonatomic) CGPoint anchor;
 @property(nonatomic) BOOL placed;
+- (void)layoutMenu;
+- (BOOL)setCaptureProtection:(BOOL)enabled;
 @end
-@implementation TsumSurface
+@implementation TsumSurface {
+    UITextField *_secureField;
+    UIView *_secureCanvas;
+}
 - (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
     UIView *hit=[super hitTest:point withEvent:event];
-    return hit==self?nil:hit;
+    if(hit==self.launcher||hit==self.panel||[hit isDescendantOfView:self.launcher]||[hit isDescendantOfView:self.panel])return hit;
+    return nil;
 }
 - (void)safeAreaInsetsDidChange{[super safeAreaInsetsDidChange];[self setNeedsLayout];}
+- (BOOL)setCaptureProtection:(BOOL)enabled {
+    if (enabled == (_secureCanvas != nil)) return YES;
+
+    if (enabled) {
+        UITextField *field = [[UITextField alloc] initWithFrame:self.bounds];
+        field.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        field.backgroundColor = UIColor.clearColor;
+        field.textColor = UIColor.clearColor;
+        field.isAccessibilityElement = NO;
+        field.secureTextEntry = YES;
+        field.text = @" ";
+        [self addSubview:field];
+        [field layoutIfNeeded];
+
+        // UIKit currently excludes this text-input canvas from system captures.
+        // Its class and capture behavior are implementation details.
+        Class canvasClass = NSClassFromString(@"_UITextLayoutCanvasView");
+        UIView *canvas = nil;
+        for (UIView *subview in field.subviews) {
+            if (canvasClass && [subview isKindOfClass:canvasClass]) {
+                canvas = subview;
+                break;
+            }
+        }
+        if (!canvas) {
+            [field removeFromSuperview];
+            return NO;
+        }
+
+        canvas.userInteractionEnabled = YES;
+        [canvas addSubview:self.launcher];
+        [canvas addSubview:self.panel];
+        _secureCanvas = canvas;
+        _secureField = field;
+    } else {
+        [self addSubview:self.launcher];
+        [self addSubview:self.panel];
+        [_secureField removeFromSuperview];
+        _secureCanvas = nil;
+        _secureField = nil;
+    }
+    [self layoutMenu];
+    return YES;
+}
+
 - (void)layoutSubviews{
     [super layoutSubviews];
+    [self layoutMenu];
+}
+- (void)layoutMenu{
     if(!self.panel||!self.launcher)return;
+    if(_secureCanvas){[_secureField layoutIfNeeded];_secureCanvas.frame=_secureField.bounds;}
     CGRect safe=CGRectInset(UIEdgeInsetsInsetRect(self.bounds,self.safeAreaInsets),8,8);
     if(CGRectIsEmpty(safe))return;
     UIView *v=self.panel.hidden?self.launcher:self.panel;
@@ -81,7 +137,7 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     CGPoint a=self.anchor;
     a.x=MIN(CGRectGetMaxX(safe),MAX(CGRectGetMinX(safe)+z.width,a.x));
     a.y=MIN(CGRectGetMaxY(safe)-z.height,MAX(CGRectGetMinY(safe),a.y));
-    self.anchor=a;v.center=CGPointMake(a.x-z.width/2,a.y+z.height/2);
+    self.anchor=a;v.center=[self convertPoint:CGPointMake(a.x-z.width/2,a.y+z.height/2) toView:v.superview];
 }
 @end
 
@@ -102,10 +158,10 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     UISwitch *_coin,*_medal,*_expSwitch,*_factorSwitch,*_scoreSwitch,*_scoreFactorSwitch,*_keepSwitch,*_privacySwitch;
     UILabel *_status,*_medalStatus,*_expStatus,*_factorStatus,*_scoreStatus,*_scoreFactorStatus;
     __weak UIWindow *_window;
-    UIView *_cover;
+    UILabel *_privacyLabel;
     uint32_t *_config;
     uint32_t _amount,_medalAmount,_expAmount,_factor,_expMode,_scoreAmount,_scoreFactor,_scoreMode;
-    BOOL _enabled,_medalEnabled,_keep,_privacy,_inactive;
+    BOOL _enabled,_medalEnabled,_keep,_privacy;
 }
 - (UILabel *)label:(NSString *)name frame:(CGRect)frame size:(CGFloat)size{
     UILabel *v=[[UILabel alloc]initWithFrame:frame];v.text=name;v.textColor=Ink();v.font=[UIFont boldSystemFontOfSize:size];return v;
@@ -266,8 +322,8 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     [footer addSubview:[self smallLabel:@"機能保持" frame:CGRectMake(16,5,CGRectGetMinX(_keepSwitch.frame)-22,42)]];
     UISwitch *logout=[self switchFor:@"ログアウト" right:324 centerY:26 container:footer action:NULL value:NO];logout.enabled=NO;
     [footer addSubview:[self smallLabel:@"ログアウト" frame:CGRectMake(176,5,CGRectGetMinX(logout.frame)-182,42)]];
-    _privacySwitch=[self switchFor:@"画面収録時の保護" right:324 centerY:68 container:footer action:@selector(privacyChanged) value:_privacy];
-    [footer addSubview:[self smallLabel:@"画面収録時の保護" frame:CGRectMake(16,47,CGRectGetMinX(_privacySwitch.frame)-22,42)]];
+    _privacySwitch=[self switchFor:@"スクリーンショット無効" right:324 centerY:68 container:footer action:@selector(privacyChanged) value:_privacy];
+    _privacyLabel=[self smallLabel:@"スクリーンショット無効" frame:CGRectMake(16,47,CGRectGetMinX(_privacySwitch.frame)-22,42)];[footer addSubview:_privacyLabel];
     UIView *actions=[[UIView alloc]initWithFrame:CGRectMake(0,ActionY,W,ActionH)];actions.backgroundColor=[UIColor colorWithRed:.14 green:.10 blue:.24 alpha:.84];[p addSubview:actions];
     [actions addSubview:[self button:@"アプリ終了" frame:CGRectMake(16,8,148,36) action:@selector(confirmExit)]];
     [actions addSubview:[self button:@"閉じる" frame:CGRectMake(176,8,148,36) action:@selector(closeMenu)]];
@@ -279,24 +335,39 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     [launcher addTarget:self action:@selector(openMenu) forControlEvents:UIControlEventTouchUpInside];_surface.launcher=launcher;[_surface addSubview:launcher];
     UIPanGestureRecognizer *g=[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(drag:)];[launcher addGestureRecognizer:g];
     _panelDrag=[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(drag:)];_panelDrag.delegate=self;_panelDrag.maximumNumberOfTouches=2;[p addGestureRecognizer:_panelDrag];[_scroll.panGestureRecognizer requireGestureRecognizerToFail:_panelDrag];
-    UILongPressGestureRecognizer *hold=[[UILongPressGestureRecognizer alloc]initWithTarget:self action:@selector(holdDrag:)];hold.minimumPressDuration=.28;hold.allowableMovement=10;hold.cancelsTouchesInView=YES;hold.delegate=self;[p addGestureRecognizer:hold];
+    UILongPressGestureRecognizer *hold=[[UILongPressGestureRecognizer alloc]initWithTarget:self action:@selector(holdDrag:)];hold.minimumPressDuration=.28;hold.allowableMovement=10;hold.cancelsTouchesInView=YES;[p addGestureRecognizer:hold];
     _coin.enabled=_medal.enabled=_expSwitch.enabled=_factorSwitch.enabled=_scoreSwitch.enabled=_scoreFactorSwitch.enabled=_config!=nullptr;if(!_config){_status.text=_medalStatus.text=_expStatus.text=_factorStatus.text=_scoreStatus.text=_scoreFactorStatus.text=@"対象バイナリ不一致";_status.textColor=_medalStatus.textColor=_expStatus.textColor=_factorStatus.textColor=_scoreStatus.textColor=_scoreFactorStatus.textColor=UIColor.systemRedColor;}
-    _cover=[[UIView alloc]initWithFrame:CGRectZero];_cover.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;_cover.backgroundColor=UIColor.blackColor;_cover.hidden=YES;_cover.userInteractionEnabled=NO;
     [self refreshPresets];[self selectPage:_tabs.firstObject];
 }
-- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gesture shouldReceiveTouch:(UITouch *)touch{
-    for(UIView *v=touch.view;v&&v!=_surface.panel;v=v.superview)if([v isKindOfClass:UIControl.class])return NO;
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gesture shouldReceiveTouch:(UITouch *)touch {
+    if (gesture != _panelDrag) return YES;
+    for (UIView *view = touch.view; view && view != _surface.panel; view = view.superview) {
+        if ([view isKindOfClass:UIControl.class]) return NO;
+    }
     return YES;
 }
-- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gesture{
-    if(gesture!=_panelDrag)return YES;
-    CGPoint p=[gesture locationInView:_surface.panel];
-    return p.y<HeaderH||p.y>=ActionY-FooterH||_panelDrag.numberOfTouches>1;
+
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gesture {
+    if (gesture != _panelDrag || _panelDrag.numberOfTouches > 1) return YES;
+    CGPoint origin = [_panelDrag locationInView:_scroll];
+    if (!CGRectContainsPoint(_scroll.bounds, origin)) return YES;
+
+    CGPoint velocity = [_panelDrag velocityInView:_surface];
+    if (fabs(velocity.x) >= fabs(velocity.y)) return YES;
+
+    // Vertical gestures scroll while the list can move in that direction.
+    UIEdgeInsets inset = _scroll.adjustedContentInset;
+    CGFloat top = -inset.top;
+    CGFloat bottom = MAX(top, _scroll.contentSize.height - CGRectGetHeight(_scroll.bounds) + inset.bottom);
+    if (bottom - top <= 1) return YES;
+    return velocity.y > 0 ? _scroll.contentOffset.y <= top + 1 : _scroll.contentOffset.y >= bottom - 1;
 }
-- (void)holdDrag:(UILongPressGestureRecognizer *)g{
-    CGPoint p=[g locationInView:_surface];
-    if(g.state==UIGestureRecognizerStateBegan){_lastHold=p;return;}
-    if(g.state==UIGestureRecognizerStateChanged){CGPoint a=_surface.anchor;_surface.anchor=CGPointMake(a.x+p.x-_lastHold.x,a.y+p.y-_lastHold.y);_lastHold=p;[_surface setNeedsLayout];}
+
+- (void)holdDrag:(UILongPressGestureRecognizer *)gesture {
+    CGPoint touch=[gesture locationInView:_surface];
+    if(gesture.state==UIGestureRecognizerStateBegan){_lastHold=touch;return;}
+    if(gesture.state!=UIGestureRecognizerStateChanged&&gesture.state!=UIGestureRecognizerStateEnded)return;
+    CGPoint a=_surface.anchor;_surface.anchor=CGPointMake(a.x+touch.x-_lastHold.x,a.y+touch.y-_lastHold.y);_lastHold=touch;[_surface layoutMenu];
 }
 - (void)confirmExit{
     UIViewController *vc=_window.rootViewController;while(vc.presentedViewController)vc=vc.presentedViewController;if(!vc)return;
@@ -307,20 +378,28 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
 - (void)attach{
     UIWindow *w=[self activeWindow];if(!w)return;
     if(!_surface)[self buildUI];
-    if(_window!=w||_surface.superview!=w){[_surface removeFromSuperview];[_cover removeFromSuperview];_window=w;_surface.frame=w.bounds;_cover.frame=w.bounds;[w addSubview:_surface];[w addSubview:_cover];}
-    [w bringSubviewToFront:_surface];[w bringSubviewToFront:_cover];[self refreshPrivacy];
+    if(_window!=w||_surface.superview!=w){[_surface removeFromSuperview];_window=w;_surface.frame=w.bounds;[w addSubview:_surface];[_surface layoutMenu];}
+    [w bringSubviewToFront:_surface];
+    if(_privacy&&![_surface setCaptureProtection:YES]){_privacy=NO;[_privacySwitch setOn:NO animated:NO];_privacySwitch.enabled=NO;_privacyLabel.text=@"このiOSでは利用不可";[self save];}
 }
 - (void)start{
     _config=ConfigPointer();[self load];if(!_config){_enabled=NO;_medalEnabled=NO;_expMode=0;_scoreMode=0;}[self publish];
     NSNotificationCenter *n=NSNotificationCenter.defaultCenter;
     [n addObserver:self selector:@selector(active:) name:UIApplicationDidBecomeActiveNotification object:nil];
-    [n addObserver:self selector:@selector(inactive:) name:UIApplicationWillResignActiveNotification object:nil];
     [n addObserver:self selector:@selector(windowChanged:) name:UIWindowDidBecomeKeyNotification object:nil];
-    [n addObserver:self selector:@selector(capture:) name:UIScreenCapturedDidChangeNotification object:nil];
-    _inactive=UIApplication.sharedApplication.applicationState!=UIApplicationStateActive;[self attach];
+    [self attach];
 }
 - (void)dealloc{[NSNotificationCenter.defaultCenter removeObserver:self];}
-- (void)drag:(UIPanGestureRecognizer *)g{CGPoint d=[g translationInView:_surface];_surface.anchor=CGPointMake(_surface.anchor.x+d.x,_surface.anchor.y+d.y);[g setTranslation:CGPointZero inView:_surface];[_surface setNeedsLayout];}
+- (void)drag:(UIPanGestureRecognizer *)gesture {
+    if (gesture.state != UIGestureRecognizerStateChanged &&
+        gesture.state != UIGestureRecognizerStateEnded) return;
+    CGPoint translation = [gesture translationInView:_surface];
+    CGPoint anchor = _surface.anchor;
+    _surface.anchor = CGPointMake(anchor.x + translation.x, anchor.y + translation.y);
+    [_surface layoutMenu];
+    [gesture setTranslation:CGPointZero inView:_surface];
+}
+
 - (void)openMenu{_surface.panel.hidden=NO;_surface.launcher.hidden=YES;[_launcherAnimation stopAnimating];[_surface setNeedsLayout];}
 - (void)publish{
     if(_config){Publish(_config,_enabled,_amount,tsum::kCoinMax);Publish(_config+1,_medalEnabled,_medalAmount,tsum::kMedalMax);__atomic_store_n(reinterpret_cast<uint64_t *>(_config+2),tsum::packExp(_expMode,_expAmount,_factor),__ATOMIC_RELEASE);__atomic_store_n(reinterpret_cast<uint64_t *>(_config+4),tsum::packExp(_scoreMode,_scoreAmount,_scoreFactor),__ATOMIC_RELEASE);}
@@ -396,12 +475,13 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     _scoreFactorField.text=[NSString stringWithFormat:@"%ld",(long)sender.tag];[self commitField:_scoreFactorField];[_scoreFactorField resignFirstResponder];
 }
 - (void)keepChanged{_keep=_keepSwitch.on;[self save];}
-- (void)privacyChanged{_privacy=_privacySwitch.on;[self save];[self refreshPrivacy];}
-- (void)refreshPrivacy{_cover.hidden=!(_privacy&&(_inactive||_window.screen.isCaptured));}
-- (void)active:(NSNotification *)n{(void)n;_inactive=NO;[self attach];}
-- (void)inactive:(NSNotification *)n{(void)n;_inactive=YES;[self refreshPrivacy];}
+- (void)privacyChanged{
+    BOOL wanted=_privacySwitch.on;
+    if(![_surface setCaptureProtection:wanted]){[_privacySwitch setOn:NO animated:YES];_privacySwitch.enabled=NO;_privacyLabel.text=@"このiOSでは利用不可";wanted=NO;}
+    _privacy=wanted;[self save];
+}
+- (void)active:(NSNotification *)n{(void)n;[self attach];}
 - (void)windowChanged:(NSNotification *)n{(void)n;dispatch_async(dispatch_get_main_queue(),^{[self attach];});}
-- (void)capture:(NSNotification *)n{(void)n;[self refreshPrivacy];}
 @end
 
 __attribute__((constructor)) static void TsumLoad(){
