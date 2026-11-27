@@ -174,8 +174,8 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
 #pragma clang diagnostic pop
     return fallback;
 }
-- (UITextField *)amountField:(uint32_t)value in:(UIView *)page{
-    UITextField *f=[[UITextField alloc]initWithFrame:CGRectMake(16,49,308,36)];
+- (UITextField *)amountField:(uint32_t)value y:(CGFloat)y in:(UIView *)page{
+    UITextField *f=[[UITextField alloc]initWithFrame:CGRectMake(16,y+43,308,36)];
     f.borderStyle=UITextBorderStyleRoundedRect;f.textColor=UIColor.whiteColor;f.font=[UIFont systemFontOfSize:15];
     f.backgroundColor=[UIColor colorWithRed:.16 green:.12 blue:.27 alpha:.96];f.layer.cornerRadius=7;
     f.text=[NSString stringWithFormat:@"%u",value];f.keyboardType=UIKeyboardTypeNumberPad;f.returnKeyType=UIReturnKeyDone;
@@ -183,11 +183,11 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     [f addTarget:self action:@selector(fieldFocused:) forControlEvents:UIControlEventEditingDidBegin];
     UIToolbar *bar=[[UIToolbar alloc]initWithFrame:CGRectMake(0,0,320,44)];bar.items=@[[[UIBarButtonItem alloc]initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace target:nil action:nil],[[UIBarButtonItem alloc]initWithBarButtonSystemItem:UIBarButtonSystemItemDone target:self action:@selector(done)]];f.inputAccessoryView=bar;return f;
 }
-- (NSArray<UIButton *> *)addPresets:(NSArray<NSString *> *)names values:(NSArray<NSNumber *> *)values in:(UIView *)page action:(SEL)action{
+- (NSArray<UIButton *> *)addPresets:(NSArray<NSString *> *)names values:(NSArray<NSNumber *> *)values y:(CGFloat)y in:(UIView *)page action:(SEL)action{
     constexpr CGFloat gap=7,width=(308-2*gap)/3;
     NSMutableArray<UIButton *> *buttons=[NSMutableArray arrayWithCapacity:names.count];
     for(NSUInteger i=0;i<names.count;i++){
-        UIButton *b=[self outlinedChoice:names[i] frame:CGRectMake(16+(i%3)*(width+gap),95+(i/3)*43,width,36) action:action];
+        UIButton *b=[self outlinedChoice:names[i] frame:CGRectMake(16+(i%3)*(width+gap),y+89+(i/3)*43,width,36) action:action];
         b.tag=values[i].integerValue;b.enabled=_config!=nullptr;[page addSubview:b];[buttons addObject:b];
     }return [buttons copy];
 }
@@ -217,16 +217,16 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     NSMutableArray<UIButton *> *tabs=[NSMutableArray arrayWithCapacity:3];constexpr CGFloat tabWidth=(308-14)/3;
     for(NSInteger i=0;i<3;i++){UIButton *tab=[self outlinedChoice:[NSString stringWithFormat:@"%ld",(long)i+1] frame:CGRectMake(16+i*(tabWidth+7),TitleH,tabWidth,ControlH) action:@selector(selectPage:)];tab.tag=i;[header addSubview:tab];[tabs addObject:tab];}_tabs=[tabs copy];
     _scroll=[[UIScrollView alloc]initWithFrame:CGRectMake(0,HeaderH,W,ContentH)];_scroll.autoresizingMask=UIViewAutoresizingFlexibleHeight;_scroll.keyboardDismissMode=UIScrollViewKeyboardDismissModeInteractive;_scroll.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;[p addSubview:_scroll];
-    UIView *a=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,ContentH)],*b=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,ContentH)],*c=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,ContentH)];
+    UIView *a=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,370)],*b=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,ContentH)],*c=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,ContentH)];
     _pages=@[a,b,c];for(NSUInteger i=0;i<_pages.count;i++){_pages[i].tag=i;[_scroll addSubview:_pages[i]];}
     _coin=[self switchRow:@"コイン指定" y:6 in:a action:@selector(coinChanged) value:_enabled];
-    _field=[self amountField:_amount in:a];_field.accessibilityLabel=@"コイン指定";
-    _coinPresets=[self addPresets:@[@"100万",@"1000万",@"5000万",@"1億",@"2億"] values:@[@1000000,@10000000,@50000000,@100000000,@200000000] in:a action:@selector(coinPreset:)];
+    _field=[self amountField:_amount y:6 in:a];_field.accessibilityLabel=@"コイン指定";
+    _coinPresets=[self addPresets:@[@"100万",@"1000万",@"5000万",@"1億",@"2億"] values:@[@1000000,@10000000,@50000000,@100000000,@200000000] y:6 in:a action:@selector(coinPreset:)];
     _status=[self smallLabel:@"" frame:CGRectMake(16,181,308,22)];[a addSubview:_status];
-    _medal=[self switchRow:@"メダル指定" y:6 in:b action:@selector(medalChanged) value:_medalEnabled];
-    _medalField=[self amountField:_medalAmount in:b];_medalField.accessibilityLabel=@"メダル指定";
-    _medalPresets=[self addPresets:@[@"10万",@"50万",@"100万"] values:@[@100000,@500000,@1000000] in:b action:@selector(medalPreset:)];
-    _medalStatus=[self smallLabel:@"" frame:CGRectMake(16,138,308,22)];[b addSubview:_medalStatus];
+    _medal=[self switchRow:@"メダル指定" y:209 in:a action:@selector(medalChanged) value:_medalEnabled];
+    _medalField=[self amountField:_medalAmount y:209 in:a];_medalField.accessibilityLabel=@"メダル指定";
+    _medalPresets=[self addPresets:@[@"10万",@"50万",@"100万"] values:@[@100000,@500000,@1000000] y:209 in:a action:@selector(medalPreset:)];
+    _medalStatus=[self smallLabel:@"" frame:CGRectMake(16,341,308,22)];[a addSubview:_medalStatus];
     UIView *footer=[[UIView alloc]initWithFrame:CGRectMake(0,ActionY-FooterH,W,FooterH)];footer.autoresizingMask=UIViewAutoresizingFlexibleTopMargin;footer.backgroundColor=[UIColor colorWithRed:.14 green:.10 blue:.24 alpha:.80];[p addSubview:footer];
     _keepSwitch=[self switchFor:@"機能保持" right:164 centerY:26 container:footer action:@selector(keepChanged) value:_keep];
     [footer addSubview:[self smallLabel:@"機能保持" frame:CGRectMake(16,5,CGRectGetMinX(_keepSwitch.frame)-22,42)]];
@@ -306,7 +306,7 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
 - (void)textFieldDidEndEditing:(UITextField *)field{[self commitField:field];}
 - (void)closeMenu{
     BOOL coinOK=[self commitField:_field],medalOK=[self commitField:_medalField];
-    if(!coinOK||!medalOK){[self selectPage:_tabs[coinOK?1:0]];return;}
+    if(!coinOK||!medalOK){[self selectPage:_tabs.firstObject]; UITextField *invalid=coinOK?_medalField:_field; [self fieldFocused:invalid];return;}
     [_surface endEditing:YES];_surface.panel.hidden=YES;_surface.launcher.hidden=NO;[_launcherAnimation startAnimating];[_surface setNeedsLayout];
 }
 - (void)coinChanged{
