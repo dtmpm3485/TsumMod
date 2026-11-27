@@ -16,6 +16,18 @@ inline bool parse(std::string_view s,std::uint32_t &out,std::uint32_t max) noexc
     }
     out=v;return true;
 }
+// Saturate decimal input without overflowing or accepting non-digits.
+inline bool parseClamped(std::string_view s,std::uint32_t &out,std::uint32_t max) noexcept {
+    if(s.empty())return false;
+    std::uint32_t v=0;
+    for(char c:s){
+        if(c<'0'||c>'9')return false;
+        const auto n=static_cast<std::uint32_t>(c-'0');
+        if(n>max||v>(max-n)/10)v=max;
+        else v=v*10+n;
+    }
+    out=v;return true;
+}
 inline std::uint32_t pack(bool enabled,std::uint32_t value,std::uint32_t max) noexcept {
     return enabled&&value<=max&&value<=kMax?kEnabled|value:0;
 }

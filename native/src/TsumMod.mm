@@ -251,6 +251,7 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     f.text=[NSString stringWithFormat:@"%u",value];f.keyboardType=UIKeyboardTypeNumberPad;f.returnKeyType=UIReturnKeyDone;
     f.autocorrectionType=UITextAutocorrectionTypeNo;f.spellCheckingType=UITextSpellCheckingTypeNo;f.delegate=self;f.enabled=_config!=nullptr;[page addSubview:f];
     [f addTarget:self action:@selector(fieldFocused:) forControlEvents:UIControlEventEditingDidBegin];
+    [f addTarget:self action:@selector(clampEditedField:) forControlEvents:UIControlEventEditingChanged];
     UIToolbar *bar=[[UIToolbar alloc]initWithFrame:CGRectMake(0,0,320,44)];bar.items=@[[[UIBarButtonItem alloc]initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace target:nil action:nil],[[UIBarButtonItem alloc]initWithBarButtonSystemItem:UIBarButtonSystemItemDone target:self action:@selector(done)]];f.inputAccessoryView=bar;return f;
 }
 - (NSArray<UIButton *> *)addPresets:(NSArray<NSString *> *)names values:(NSArray<NSNumber *> *)values y:(CGFloat)y in:(UIView *)page action:(SEL)action{
@@ -404,6 +405,13 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
 - (void)publish{
     if(_config){Publish(_config,_enabled,_amount,tsum::kCoinMax);Publish(_config+1,_medalEnabled,_medalAmount,tsum::kMedalMax);__atomic_store_n(reinterpret_cast<uint64_t *>(_config+2),tsum::packExp(_expMode,_expAmount,_factor),__ATOMIC_RELEASE);__atomic_store_n(reinterpret_cast<uint64_t *>(_config+4),tsum::packExp(_scoreMode,_scoreAmount,_scoreFactor),__ATOMIC_RELEASE);}
 }
+- (void)clampEditedField:(UITextField *)field{
+    if(field.markedTextRange)return;
+    const char *p=field.text.UTF8String;uint32_t n=0,strict=0;
+    if(p&&tsum::parseClamped(p,n,tsum::kMax)&&!tsum::parse(p,strict,tsum::kMax)){
+        field.text=[NSString stringWithFormat:@"%u",n];
+    }
+}
 - (BOOL)commitField:(UITextField *)field{
     if(!_config)return YES;
     uint32_t *target=nullptr,max=0,min=0;UILabel *status=nil;
@@ -415,7 +423,7 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     else if(field==_scoreFactorField){target=&_scoreFactor;max=tsum::kMax;status=_scoreFactorStatus;}
     else return NO;
     const char *p=field.text.UTF8String;uint32_t n=0;
-    if(!p||!tsum::parse(p,n,max)||n<min){status.text=@"0〜2,147,483,647の整数を入力";status.textColor=UIColor.systemRedColor;return NO;}
+    if(!p||!tsum::parseClamped(p,n,max)||n<min){status.text=@"0〜2,147,483,647の整数を入力";status.textColor=UIColor.systemRedColor;return NO;}
     *target=n;field.text=[NSString stringWithFormat:@"%u",n];status.text=@"";[self refreshPresets];[self publish];[self save];return YES;
 }
 - (void)done{
