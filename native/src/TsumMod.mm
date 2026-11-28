@@ -302,8 +302,8 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     UILabel *title=[self label:@"AUTOCAT JP" frame:CGRectMake(16,0,308,TitleH) size:17];title.textAlignment=NSTextAlignmentCenter;[header addSubview:title];
     NSMutableArray<UIButton *> *tabs=[NSMutableArray arrayWithCapacity:3];constexpr CGFloat tabWidth=(308-14)/3;
     for(NSInteger i=0;i<3;i++){UIButton *tab=[self outlinedChoice:[NSString stringWithFormat:@"%ld",(long)i+1] frame:CGRectMake(16+i*(tabWidth+7),TitleH,tabWidth,ControlH) action:@selector(selectPage:)];tab.tag=i;[header addSubview:tab];[tabs addObject:tab];}_tabs=[tabs copy];
-    _scroll=[[UIScrollView alloc]initWithFrame:CGRectMake(0,HeaderH,W,ContentH)];_scroll.autoresizingMask=UIViewAutoresizingFlexibleHeight;_scroll.keyboardDismissMode=UIScrollViewKeyboardDismissModeInteractive;_scroll.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;[p addSubview:_scroll];
-    UIView *a=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,880)],*b=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,464)],*c=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,ContentH)];
+    _scroll=[[UIScrollView alloc]initWithFrame:CGRectMake(0,HeaderH,W,ContentH)];_scroll.clipsToBounds=YES;_scroll.autoresizingMask=UIViewAutoresizingFlexibleHeight;_scroll.keyboardDismissMode=UIScrollViewKeyboardDismissModeInteractive;_scroll.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;[p addSubview:_scroll];
+    UIView *a=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,880)],*b=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,510)],*c=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,ContentH)];
     _pages=@[a,b,c];for(NSUInteger i=0;i<_pages.count;i++){_pages[i].tag=i;[_scroll addSubview:_pages[i]];}
     _coin=[self switchRow:@"コイン指定" y:6 in:a action:@selector(coinChanged) value:_enabled];
     _field=[self amountField:_amount y:6 in:a];_field.accessibilityLabel=@"コイン指定";
@@ -330,8 +330,8 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     _scoreFactorSwitch=[self switchRow:@"スコア倍率指定" y:209 in:b action:@selector(scoreFactorChanged) value:_scoreMode==2];
     _scoreFactorField=[self amountField:_scoreFactor y:209 in:b];_scoreFactorField.accessibilityLabel=@"スコア倍率指定";
     _scoreFactorPresets=[self addPresets:@[@"2倍",@"10倍",@"100倍",@"1000倍",@"1万倍",@"10万倍",@"100万倍"] values:@[@2,@10,@100,@1000,@10000,@100000,@1000000] y:209 in:b action:@selector(scoreFactorPreset:)];
-    _scoreFactorStatus=[self smallLabel:@"" frame:CGRectMake(16,383,308,22)];[b addSubview:_scoreFactorStatus];
-    _resultSwitch=[self switchRow:@"リザルトスキップ" y:410 in:b action:@selector(resultChanged) value:_resultEnabled];
+    _scoreFactorStatus=[self smallLabel:@"" frame:CGRectMake(16,427,308,22)];[b addSubview:_scoreFactorStatus];
+    _resultSwitch=[self switchRow:@"リザルトスキップ" y:456 in:b action:@selector(resultChanged) value:_resultEnabled];
     UIView *footer=[[UIView alloc]initWithFrame:CGRectMake(0,ActionY-FooterH,W,FooterH)];footer.autoresizingMask=UIViewAutoresizingFlexibleTopMargin;footer.backgroundColor=[UIColor colorWithRed:.14 green:.10 blue:.24 alpha:.80];[p addSubview:footer];
     _keepSwitch=[self switchFor:@"機能保持" right:164 centerY:26 container:footer action:@selector(keepChanged) value:_keep];
     [footer addSubview:[self smallLabel:@"機能保持" frame:CGRectMake(16,5,CGRectGetMinX(_keepSwitch.frame)-22,42)]];
