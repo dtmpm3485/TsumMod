@@ -11,25 +11,25 @@
 #include "CoinState.hpp"
 
 namespace {
-constexpr uintptr_t Site=0x1c8680, Code=0x22c0100, Config=0x2b22070;
-constexpr uint32_t Branch=0x1483dea0;
-constexpr uint32_t Trampoline[]={0xf81f0ff0,0xd0004310,0x9101c210,0x88dffe10,0x36f80090,0x12007a01,0xf84107f0,0x177c215a,0x0b090101,0xf84107f0,0x177c2157};
-constexpr uintptr_t MedalSite=0x498ce8, MedalCode=0x22c0140;
-constexpr uint32_t MedalBranch=0x14789d16;
-constexpr uint32_t MedalTrampoline[]={0xf81f0ff0,0xd0004310,0x9101d210,0x88dffe10,0x36f80090,0x12007a01,0xf84107f0,0x178762e4,0xaa0003e1,0xf84107f0,0x178762e1};
-constexpr uintptr_t ExpSite=0x9c79e8,ExpCode=0x22c0180;
-constexpr uint32_t ExpBranch=0x1463e1e6;
-constexpr uint32_t ExpTrampoline[]={0xa9bf47f0,0xd0004310,0x9101e210,0xc8dffe10,0xb6f801d0,0xb6f00130,0xb7f80194,0x12007a10,0x9bd07e91,0xb50000f1,0x9b107e81,0xd35ffc31,0xb5000091,0x14000006,0x12007a01,0x14000004,0x12b00001,0x14000002,0xaa1403e1,0xa8c147f0,0x179c1e07};
-constexpr uintptr_t ScoreSite=0x9c6f30,ScoreCode=0x22c0200;
-constexpr uint32_t ScoreBranch=0x1463e4b4;
-constexpr uint32_t ScoreTrampoline[]={0xa9bf47f0,0xd0004310,0x91020210,0xc8dffe10,0xb6f801d0,0xb6f00130,0xb7f80180,0x12007a10,0x9bd07c11,0xb50000f1,0x9b107c01,0xd35ffc31,0xb5000091,0x14000006,0x12007a01,0x14000004,0x12b00001,0x14000002,0xaa0003e1,0xa8c147f0,0x179c1b39};
+constexpr uintptr_t Site=0x1a5ad4, Code=0x22cc100, Config=0x2b33948;
+constexpr uint32_t Branch=0x1484998b;
+constexpr uint32_t Trampoline[]={0xf81f0ff0,0xf0004330,0x91252210,0x88dffe10,0x36f80090,0x12007a01,0xf84107f0,0x177b666f,0x0b090101,0xf84107f0,0x177b666c};
+constexpr uintptr_t MedalSite=0x4a2fac, MedalCode=0x22cc140;
+constexpr uint32_t MedalBranch=0x1478a465;
+constexpr uint32_t MedalTrampoline[]={0xf81f0ff0,0xf0004330,0x91253210,0x88dffe10,0x36f80090,0x12007a01,0xf84107f0,0x17875b95,0xaa0003e1,0xf84107f0,0x17875b92};
+constexpr uintptr_t ExpSite=0x9cce0c,ExpCode=0x22cc180;
+constexpr uint32_t ExpBranch=0x1463fcdd;
+constexpr uint32_t ExpTrampoline[]={0xa9bf47f0,0xf0004330,0x91254210,0xc8dffe10,0xb6f801d0,0xb6f00130,0xb7f80194,0x12007a10,0x9bd07e91,0xb50000f1,0x9b107e81,0xd35ffc31,0xb5000091,0x14000006,0x12007a01,0x14000004,0x12b00001,0x14000002,0xaa1403e1,0xa8c147f0,0x179c0310};
+constexpr uintptr_t ScoreSite=0x9cc350,ScoreCode=0x22cc200;
+constexpr uint32_t ScoreBranch=0x1463ffac;
+constexpr uint32_t ScoreTrampoline[]={0xa9bf47f0,0xf0004330,0x91256210,0xc8dffe10,0xb6f801d0,0xb6f00130,0xb7f80180,0x12007a10,0x9bd07c11,0xb50000f1,0x9b107c01,0xd35ffc31,0xb5000091,0x14000006,0x12007a01,0x14000004,0x12b00001,0x14000002,0xaa0003e1,0xa8c147f0,0x179c0041};
 NSString *const Pref=@"autocat.tsum.native.v1";
 constexpr CGFloat W=340, TitleH=40, ControlH=36, HeaderH=84, ContentH=308, FooterH=94, ActionH=52, ActionY=HeaderH+ContentH+FooterH, H=ActionY+ActionH, Side=48;
 UIColor *Accent(){return [UIColor colorWithRed:.78 green:.72 blue:1 alpha:1];}
 UIColor *Ink(){return [UIColor colorWithRed:.98 green:.96 blue:1 alpha:1];}
 uint32_t *ConfigPointer(){
     NSBundle *bundle=NSBundle.mainBundle;
-    if(![bundle.bundleIdentifier isEqualToString:@"com.linecorp.LGTMTM"] || ![[bundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] isEqualToString:@"12.11.0"]) return nullptr;
+    if(![bundle.bundleIdentifier isEqualToString:@"com.linecorp.LGTMTM"] || ![[bundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] isEqualToString:@"12.12.0"]) return nullptr;
     const auto *h=reinterpret_cast<const mach_header_64 *>(_dyld_get_image_header(0));
     if(!h||h->magic!=MH_MAGIC_64||h->cputype!=CPU_TYPE_ARM64||h->sizeofcmds>0x4000-sizeof(*h)) return nullptr;
     const auto *p=reinterpret_cast<const uint8_t *>(h)+sizeof(*h), *end=p+h->sizeofcmds;
