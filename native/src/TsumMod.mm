@@ -23,6 +23,9 @@ constexpr uint32_t ExpTrampoline[]={0xa9bf47f0,0xf0004330,0x91254210,0xc8dffe10,
 constexpr uintptr_t ScoreSite=0x9cc350,ScoreCode=0x22cc200;
 constexpr uint32_t ScoreBranch=0x1463ffac;
 constexpr uint32_t ScoreTrampoline[]={0xa9bf47f0,0xf0004330,0x91256210,0xc8dffe10,0xb6f801d0,0xb6f00130,0xb7f80180,0x12007a10,0x9bd07c11,0xb50000f1,0x9b107c01,0xd35ffc31,0xb5000091,0x14000006,0x12007a01,0x14000004,0x12b00001,0x14000002,0xaa0003e1,0xa8c147f0,0x179c0041};
+constexpr uintptr_t TimerSite=0x9b84c4,TimerCode=0x22cc280;
+constexpr uint32_t TimerBranch=0x14644f6f;
+constexpr uint32_t TimerTrampoline[]={0xf81f0ff0,0xf0004330,0x91258210,0x88dffe10,0x340000b0,0x36080050,0x14000004,0x1e2703e0,0x14000002,0x1e293800,0xf84107f0,0x179bb087};
 NSString *const Pref=@"autocat.tsum.native.v1";
 constexpr CGFloat W=340, TitleH=40, ControlH=36, HeaderH=84, ContentH=308, FooterH=94, ActionH=52, ActionY=HeaderH+ContentH+FooterH, H=ActionY+ActionH, Side=48;
 UIColor *Accent(){return [UIColor colorWithRed:.78 green:.72 blue:1 alpha:1];}
@@ -41,17 +44,17 @@ uint32_t *ConfigPointer(){
         if(lc->cmd==LC_SEGMENT_64&&lc->cmdsize>=sizeof(segment_command_64)){
             const auto *s=reinterpret_cast<const segment_command_64 *>(p);
             if(s->nsects>(lc->cmdsize-sizeof(*s))/sizeof(section_64))return nullptr;
-            if(std::strncmp(s->segname,"__TEXT",16)==0&&s->fileoff==0&&s->vmsize>=ScoreCode+sizeof(ScoreTrampoline))textBase=s->vmaddr;
+            if(std::strncmp(s->segname,"__TEXT",16)==0&&s->fileoff==0&&s->vmsize>=TimerCode+sizeof(TimerTrampoline))textBase=s->vmaddr;
             if(std::strncmp(s->segname,"__DATA",16)==0&&(s->initprot&2)&&textBase){
                 auto *sec=reinterpret_cast<const section_64 *>(s+1);
-                for(uint32_t j=0;j<s->nsects;j++)if(std::strncmp(sec[j].sectname,"__tsumcfg",16)==0&&sec[j].addr==textBase+Config&&sec[j].size==24&&(sec[j].flags&SECTION_TYPE)==S_ZEROFILL&&s->vmsize>=24&&sec[j].addr>=s->vmaddr&&sec[j].addr-s->vmaddr<=s->vmsize-24)valid=true;
+                for(uint32_t j=0;j<s->nsects;j++)if(std::strncmp(sec[j].sectname,"__tsumcfg",16)==0&&sec[j].addr==textBase+Config&&sec[j].size==28&&(sec[j].flags&SECTION_TYPE)==S_ZEROFILL&&s->vmsize>=28&&sec[j].addr>=s->vmaddr&&sec[j].addr-s->vmaddr<=s->vmsize-28)valid=true;
             }
         }
         p+=lc->cmdsize;
     }
     if(p!=end||!valid||!textBase)return nullptr;
     auto base=reinterpret_cast<uintptr_t>(h);
-    if(*reinterpret_cast<const uint32_t *>(base+Site)!=Branch||std::memcmp(reinterpret_cast<const void *>(base+Code),Trampoline,sizeof(Trampoline))||*reinterpret_cast<const uint32_t *>(base+MedalSite)!=MedalBranch||std::memcmp(reinterpret_cast<const void *>(base+MedalCode),MedalTrampoline,sizeof(MedalTrampoline))||*reinterpret_cast<const uint32_t *>(base+ExpSite)!=ExpBranch||std::memcmp(reinterpret_cast<const void *>(base+ExpCode),ExpTrampoline,sizeof(ExpTrampoline))||*reinterpret_cast<const uint32_t *>(base+ScoreSite)!=ScoreBranch||std::memcmp(reinterpret_cast<const void *>(base+ScoreCode),ScoreTrampoline,sizeof(ScoreTrampoline)))return nullptr;
+    if(*reinterpret_cast<const uint32_t *>(base+Site)!=Branch||std::memcmp(reinterpret_cast<const void *>(base+Code),Trampoline,sizeof(Trampoline))||*reinterpret_cast<const uint32_t *>(base+MedalSite)!=MedalBranch||std::memcmp(reinterpret_cast<const void *>(base+MedalCode),MedalTrampoline,sizeof(MedalTrampoline))||*reinterpret_cast<const uint32_t *>(base+ExpSite)!=ExpBranch||std::memcmp(reinterpret_cast<const void *>(base+ExpCode),ExpTrampoline,sizeof(ExpTrampoline))||*reinterpret_cast<const uint32_t *>(base+ScoreSite)!=ScoreBranch||std::memcmp(reinterpret_cast<const void *>(base+ScoreCode),ScoreTrampoline,sizeof(ScoreTrampoline))||*reinterpret_cast<const uint32_t *>(base+TimerSite)!=TimerBranch||std::memcmp(reinterpret_cast<const void *>(base+TimerCode),TimerTrampoline,sizeof(TimerTrampoline)))return nullptr;
     return reinterpret_cast<uint32_t *>(base+Config);
 }
 void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__atomic_store_n(ptr,tsum::pack(enabled,amount,max),__ATOMIC_RELEASE); }
@@ -155,12 +158,12 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     CGPoint _lastHold;
     NSUInteger _pageIndex;
     UITextField *_field,*_medalField,*_expField,*_factorField,*_scoreField,*_scoreFactorField;
-    UISwitch *_coin,*_medal,*_expSwitch,*_factorSwitch,*_scoreSwitch,*_scoreFactorSwitch,*_keepSwitch,*_privacySwitch;
+    UISwitch *_coin,*_medal,*_expSwitch,*_factorSwitch,*_scoreSwitch,*_scoreFactorSwitch,*_instantSwitch,*_freezeSwitch,*_keepSwitch,*_privacySwitch;
     UILabel *_status,*_medalStatus,*_expStatus,*_factorStatus,*_scoreStatus,*_scoreFactorStatus;
     __weak UIWindow *_window;
     UILabel *_privacyLabel;
     uint32_t *_config;
-    uint32_t _amount,_medalAmount,_expAmount,_factor,_expMode,_scoreAmount,_scoreFactor,_scoreMode;
+    uint32_t _amount,_medalAmount,_expAmount,_factor,_expMode,_scoreAmount,_scoreFactor,_scoreMode,_timerMode;
     BOOL _enabled,_medalEnabled,_keep,_privacy;
 }
 - (UILabel *)label:(NSString *)name frame:(CGRect)frame size:(CGFloat)size{
@@ -200,10 +203,10 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
 - (void)save{
     NSUserDefaults *d=NSUserDefaults.standardUserDefaults;
     if(!_keep){[d removeObjectForKey:Pref];return;}
-    [d setObject:@{@"keep":@YES,@"enabled":@(_enabled),@"amount":@(_amount),@"medalEnabled":@(_medalEnabled),@"medalAmount":@(_medalAmount),@"expAmount":@(_expAmount),@"expFactor":@(_factor),@"expMode":@(_expMode),@"scoreAmount":@(_scoreAmount),@"scoreFactor":@(_scoreFactor),@"scoreMode":@(_scoreMode),@"privacy":@(_privacy)} forKey:Pref];
+    [d setObject:@{@"keep":@YES,@"enabled":@(_enabled),@"amount":@(_amount),@"medalEnabled":@(_medalEnabled),@"medalAmount":@(_medalAmount),@"expAmount":@(_expAmount),@"expFactor":@(_factor),@"expMode":@(_expMode),@"scoreAmount":@(_scoreAmount),@"scoreFactor":@(_scoreFactor),@"scoreMode":@(_scoreMode),@"timerMode":@(_timerMode),@"privacy":@(_privacy)} forKey:Pref];
 }
 - (void)load{
-    _keep=YES;_amount=5;_medalAmount=5;_expAmount=10000;_factor=1000;_expMode=0;_scoreAmount=1000000;_scoreFactor=2;_scoreMode=0;
+    _keep=YES;_amount=5;_medalAmount=5;_expAmount=10000;_factor=1000;_expMode=0;_scoreAmount=1000000;_scoreFactor=2;_scoreMode=0;_timerMode=0;
     NSDictionary *d=[NSUserDefaults.standardUserDefaults dictionaryForKey:Pref];
     if(![d[@"keep"] isKindOfClass:NSNumber.class]||![d[@"keep"] boolValue])return;
     NSNumber *amount=d[@"amount"];
@@ -220,6 +223,7 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     if([score isKindOfClass:NSNumber.class]&&score.longLongValue>=0&&score.longLongValue<=tsum::kMax)_scoreAmount=score.unsignedIntValue;
     if([sf isKindOfClass:NSNumber.class]&&sf.longLongValue>=0&&sf.longLongValue<=tsum::kMax)_scoreFactor=sf.unsignedIntValue;
     if([sm isKindOfClass:NSNumber.class]&&sm.longLongValue>=0&&sm.longLongValue<=2)_scoreMode=sm.unsignedIntValue;
+    NSNumber *tm=d[@"timerMode"];if([tm isKindOfClass:NSNumber.class]&&tm.longLongValue>=0&&tm.longLongValue<=2)_timerMode=tm.unsignedIntValue;
     _privacy=[d[@"privacy"] isKindOfClass:NSNumber.class]&&[d[@"privacy"] boolValue];
 }
 - (UIWindow *)activeWindow{
@@ -292,7 +296,7 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     NSMutableArray<UIButton *> *tabs=[NSMutableArray arrayWithCapacity:3];constexpr CGFloat tabWidth=(308-14)/3;
     for(NSInteger i=0;i<3;i++){UIButton *tab=[self outlinedChoice:[NSString stringWithFormat:@"%ld",(long)i+1] frame:CGRectMake(16+i*(tabWidth+7),TitleH,tabWidth,ControlH) action:@selector(selectPage:)];tab.tag=i;[header addSubview:tab];[tabs addObject:tab];}_tabs=[tabs copy];
     _scroll=[[UIScrollView alloc]initWithFrame:CGRectMake(0,HeaderH,W,ContentH)];_scroll.autoresizingMask=UIViewAutoresizingFlexibleHeight;_scroll.keyboardDismissMode=UIScrollViewKeyboardDismissModeInteractive;_scroll.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;[p addSubview:_scroll];
-    UIView *a=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,780)],*b=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,414)],*c=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,ContentH)];
+    UIView *a=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,880)],*b=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,414)],*c=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,ContentH)];
     _pages=@[a,b,c];for(NSUInteger i=0;i<_pages.count;i++){_pages[i].tag=i;[_scroll addSubview:_pages[i]];}
     _coin=[self switchRow:@"コイン指定" y:6 in:a action:@selector(coinChanged) value:_enabled];
     _field=[self amountField:_amount y:6 in:a];_field.accessibilityLabel=@"コイン指定";
@@ -310,6 +314,8 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     _factorField=[self amountField:_factor y:572 in:a];_factorField.accessibilityLabel=@"プレイヤーランクEXP倍率指定";
     _factorPresets=[self addPresets:@[@"1000倍",@"2500倍",@"5000倍",@"1万倍"] values:@[@1000,@2500,@5000,@10000] y:572 in:a action:@selector(factorPreset:)];
     _factorStatus=[self smallLabel:@"" frame:CGRectMake(16,747,308,22)];[a addSubview:_factorStatus];
+    _instantSwitch=[self switchRow:@"即終了" y:780 in:a action:@selector(instantChanged) value:_timerMode==1];
+    _freezeSwitch=[self switchRow:@"時間停止" y:825 in:a action:@selector(freezeChanged) value:_timerMode==2];
     _scoreSwitch=[self switchRow:@"スコア数指定" y:6 in:b action:@selector(scoreChanged) value:_scoreMode==1];
     _scoreField=[self amountField:_scoreAmount y:6 in:b];_scoreField.accessibilityLabel=@"スコア数指定";
     _scorePresets=[self addPresets:@[@"100万",@"1000万",@"1億",@"10億",@"Max"] values:@[@1000000,@10000000,@100000000,@1000000000,@2147483647] y:6 in:b action:@selector(scorePreset:)];
@@ -337,7 +343,7 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     UIPanGestureRecognizer *g=[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(drag:)];[launcher addGestureRecognizer:g];
     _panelDrag=[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(drag:)];_panelDrag.delegate=self;_panelDrag.maximumNumberOfTouches=2;[p addGestureRecognizer:_panelDrag];[_scroll.panGestureRecognizer requireGestureRecognizerToFail:_panelDrag];
     UILongPressGestureRecognizer *hold=[[UILongPressGestureRecognizer alloc]initWithTarget:self action:@selector(holdDrag:)];hold.minimumPressDuration=.28;hold.allowableMovement=10;hold.cancelsTouchesInView=YES;[p addGestureRecognizer:hold];
-    _coin.enabled=_medal.enabled=_expSwitch.enabled=_factorSwitch.enabled=_scoreSwitch.enabled=_scoreFactorSwitch.enabled=_config!=nullptr;if(!_config){_status.text=_medalStatus.text=_expStatus.text=_factorStatus.text=_scoreStatus.text=_scoreFactorStatus.text=@"対象バイナリ不一致";_status.textColor=_medalStatus.textColor=_expStatus.textColor=_factorStatus.textColor=_scoreStatus.textColor=_scoreFactorStatus.textColor=UIColor.systemRedColor;}
+    _coin.enabled=_medal.enabled=_expSwitch.enabled=_factorSwitch.enabled=_scoreSwitch.enabled=_scoreFactorSwitch.enabled=_instantSwitch.enabled=_freezeSwitch.enabled=_config!=nullptr;if(!_config){_status.text=_medalStatus.text=_expStatus.text=_factorStatus.text=_scoreStatus.text=_scoreFactorStatus.text=@"対象バイナリ不一致";_status.textColor=_medalStatus.textColor=_expStatus.textColor=_factorStatus.textColor=_scoreStatus.textColor=_scoreFactorStatus.textColor=UIColor.systemRedColor;}
     [self refreshPresets];[self selectPage:_tabs.firstObject];
 }
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gesture shouldReceiveTouch:(UITouch *)touch {
@@ -384,7 +390,7 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     if(_privacy&&![_surface setCaptureProtection:YES]){_privacy=NO;[_privacySwitch setOn:NO animated:NO];_privacySwitch.enabled=NO;_privacyLabel.text=@"このiOSでは利用不可";[self save];}
 }
 - (void)start{
-    _config=ConfigPointer();[self load];if(!_config){_enabled=NO;_medalEnabled=NO;_expMode=0;_scoreMode=0;}[self publish];
+    _config=ConfigPointer();[self load];if(!_config){_enabled=NO;_medalEnabled=NO;_expMode=0;_scoreMode=0;_timerMode=0;}[self publish];
     NSNotificationCenter *n=NSNotificationCenter.defaultCenter;
     [n addObserver:self selector:@selector(active:) name:UIApplicationDidBecomeActiveNotification object:nil];
     [n addObserver:self selector:@selector(windowChanged:) name:UIWindowDidBecomeKeyNotification object:nil];
@@ -403,7 +409,7 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
 
 - (void)openMenu{_surface.panel.hidden=NO;_surface.launcher.hidden=YES;[_launcherAnimation stopAnimating];[_surface setNeedsLayout];}
 - (void)publish{
-    if(_config){Publish(_config,_enabled,_amount,tsum::kCoinMax);Publish(_config+1,_medalEnabled,_medalAmount,tsum::kMedalMax);__atomic_store_n(reinterpret_cast<uint64_t *>(_config+2),tsum::packExp(_expMode,_expAmount,_factor),__ATOMIC_RELEASE);__atomic_store_n(reinterpret_cast<uint64_t *>(_config+4),tsum::packExp(_scoreMode,_scoreAmount,_scoreFactor),__ATOMIC_RELEASE);}
+    if(_config){Publish(_config,_enabled,_amount,tsum::kCoinMax);Publish(_config+1,_medalEnabled,_medalAmount,tsum::kMedalMax);__atomic_store_n(reinterpret_cast<uint64_t *>(_config+2),tsum::packExp(_expMode,_expAmount,_factor),__ATOMIC_RELEASE);__atomic_store_n(reinterpret_cast<uint64_t *>(_config+4),tsum::packExp(_scoreMode,_scoreAmount,_scoreFactor),__ATOMIC_RELEASE);__atomic_store_n(_config+6,_timerMode,__ATOMIC_RELEASE);}
 }
 - (void)clampEditedField:(UITextField *)field{
     if(field.markedTextRange)return;
@@ -481,6 +487,16 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
 }
 - (void)scoreFactorPreset:(UIButton *)sender{
     _scoreFactorField.text=[NSString stringWithFormat:@"%ld",(long)sender.tag];[self commitField:_scoreFactorField];[_scoreFactorField resignFirstResponder];
+}
+- (void)instantChanged{
+    if(_instantSwitch.on){_timerMode=1;[_freezeSwitch setOn:NO animated:YES];}
+    else if(_timerMode==1)_timerMode=0;
+    [self publish];[self save];
+}
+- (void)freezeChanged{
+    if(_freezeSwitch.on){_timerMode=2;[_instantSwitch setOn:NO animated:YES];}
+    else if(_timerMode==2)_timerMode=0;
+    [self publish];[self save];
 }
 - (void)keepChanged{_keep=_keepSwitch.on;[self save];}
 - (void)privacyChanged{
