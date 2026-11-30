@@ -69,6 +69,15 @@ uint32_t *ConfigPointer(){
 void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__atomic_store_n(ptr,tsum::pack(enabled,amount,max),__ATOMIC_RELEASE); }
 }
 
+// A secure canvas is only a display container, never an input target.
+// Do not disable userInteractionEnabled: the actual menu is a descendant.
+@interface TsumSecureCanvasHost : UITextField
+@end
+@implementation TsumSecureCanvasHost
+- (BOOL)canBecomeFirstResponder{return NO;}
+- (BOOL)becomeFirstResponder{return NO;}
+@end
+
 @interface TsumSurface : UIView
 @property(nonatomic,strong) UIView *panel;
 @property(nonatomic,strong) UIButton *launcher;
@@ -89,9 +98,10 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
 - (void)safeAreaInsetsDidChange{[super safeAreaInsetsDidChange];[self setNeedsLayout];}
 - (BOOL)setCaptureProtection:(BOOL)enabled {
     if (enabled == (_secureCanvas != nil)) return YES;
+    [self endEditing:YES];
 
     if (enabled) {
-        UITextField *field = [[UITextField alloc] initWithFrame:self.bounds];
+        UITextField *field = [[TsumSecureCanvasHost alloc] initWithFrame:self.bounds];
         field.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         field.backgroundColor = UIColor.clearColor;
         field.textColor = UIColor.clearColor;
@@ -124,6 +134,7 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     } else {
         [self addSubview:self.launcher];
         [self addSubview:self.panel];
+        [_secureField resignFirstResponder];
         [_secureField removeFromSuperview];
         _secureCanvas = nil;
         _secureField = nil;
@@ -452,7 +463,20 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     *target=n;field.text=[NSString stringWithFormat:@"%u",n];status.text=@"";[self refreshPresets];[self publish];[self save];return YES;
 }
 - (void)done{
-    for(UITextField *f in @[_field,_medalField,_expField,_factorField,_scoreField,_scoreFactorField,_tsumExpField])if(f.isFirstResponder){if([self commitField:f])[f resignFirstResponder];break;}
+    for(UITextField *f in @[_field,_medalField,_expField,_factorField,_scoreField,_scoreFactorField,_tsumExpField]){
+        if(f.isFirstResponder){
+            if(![self commitField:f])return;
+            [f resignFirstResponder];
+            break;
+        }
+    }
+    [_surface endEditing:YES];
+}
+- (BOOL)textFieldShouldReturn:(UITextField *)field{
+    if(![self commitField:field])return NO;
+    [field resignFirstResponder];
+    [_surface endEditing:YES];
+    return NO;
 }
 - (void)textFieldDidEndEditing:(UITextField *)field{[self commitField:field];}
 - (void)closeMenu{
