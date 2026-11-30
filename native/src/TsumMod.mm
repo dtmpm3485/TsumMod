@@ -26,12 +26,6 @@ constexpr uint32_t ScoreTrampoline[]={0xa9bf47f0,0xf0004330,0x91256210,0xc8dffe1
 constexpr uintptr_t TimerSite=0x9b84c4,TimerCode=0x22cc280;
 constexpr uint32_t TimerBranch=0x14644f6f;
 constexpr uint32_t TimerTrampoline[]={0xf81f0ff0,0xf0004330,0x91258210,0x88dffe10,0x340000b0,0x36080050,0x14000004,0x1e2703e0,0x14000002,0x1e293800,0xf84107f0,0x179bb087};
-constexpr uintptr_t ResultSite=0x42d98c,ResultCode=0x22cc2c0;
-constexpr uint32_t ResultBranch=0x147a7a4d;
-constexpr uint32_t ResultTrampoline[]={0xf81f0ff0,0xf0004330,0x91259210,0x88dffe10,0x340000f0,0xf84107f0,0xaa1303e0,0x97855f7a,0x52800028,0xb9001a88,0x178585a2,0xf84107f0,0xaa1303e0,0x178585a7};
-constexpr uintptr_t ResultBodySite=0x424180,ResultBodyCode=0x22cc300;
-constexpr uint32_t ResultBodyBranch=0x147aa060;
-constexpr uint32_t ResultBodyTrampoline[]={0xf81f0ff0,0xf0004330,0x91259210,0x88dffe10,0x34000070,0xf84107f0,0x17856170,0xf84107f0,0xb94b1a9b,0x17855f98};
 constexpr uintptr_t GachaSite=0x988dc4,GachaCode=0x22cc340;
 constexpr uint32_t GachaBranch=0x14650d5f;
 // Select the path once; the enabled path relocates the original intervening
@@ -69,7 +63,7 @@ uint32_t *ConfigPointer(){
     }
     if(p!=end||!valid||!textBase)return nullptr;
     auto base=reinterpret_cast<uintptr_t>(h);
-    if(*reinterpret_cast<const uint32_t *>(base+Site)!=Branch||std::memcmp(reinterpret_cast<const void *>(base+Code),Trampoline,sizeof(Trampoline))||*reinterpret_cast<const uint32_t *>(base+MedalSite)!=MedalBranch||std::memcmp(reinterpret_cast<const void *>(base+MedalCode),MedalTrampoline,sizeof(MedalTrampoline))||*reinterpret_cast<const uint32_t *>(base+ExpSite)!=ExpBranch||std::memcmp(reinterpret_cast<const void *>(base+ExpCode),ExpTrampoline,sizeof(ExpTrampoline))||*reinterpret_cast<const uint32_t *>(base+ScoreSite)!=ScoreBranch||std::memcmp(reinterpret_cast<const void *>(base+ScoreCode),ScoreTrampoline,sizeof(ScoreTrampoline))||*reinterpret_cast<const uint32_t *>(base+TimerSite)!=TimerBranch||std::memcmp(reinterpret_cast<const void *>(base+TimerCode),TimerTrampoline,sizeof(TimerTrampoline))||*reinterpret_cast<const uint32_t *>(base+ResultSite)!=ResultBranch||std::memcmp(reinterpret_cast<const void *>(base+ResultCode),ResultTrampoline,sizeof(ResultTrampoline))||*reinterpret_cast<const uint32_t *>(base+ResultBodySite)!=ResultBodyBranch||std::memcmp(reinterpret_cast<const void *>(base+ResultBodyCode),ResultBodyTrampoline,sizeof(ResultBodyTrampoline))||*reinterpret_cast<const uint32_t *>(base+GachaSite)!=GachaBranch||std::memcmp(reinterpret_cast<const void *>(base+GachaCode),GachaTrampoline,sizeof(GachaTrampoline))||*reinterpret_cast<const uint32_t *>(base+TsumExpSite)!=TsumExpBranch||std::memcmp(reinterpret_cast<const void *>(base+TsumExpCode),TsumExpTrampoline,sizeof(TsumExpTrampoline)))return nullptr;
+    if(*reinterpret_cast<const uint32_t *>(base+Site)!=Branch||std::memcmp(reinterpret_cast<const void *>(base+Code),Trampoline,sizeof(Trampoline))||*reinterpret_cast<const uint32_t *>(base+MedalSite)!=MedalBranch||std::memcmp(reinterpret_cast<const void *>(base+MedalCode),MedalTrampoline,sizeof(MedalTrampoline))||*reinterpret_cast<const uint32_t *>(base+ExpSite)!=ExpBranch||std::memcmp(reinterpret_cast<const void *>(base+ExpCode),ExpTrampoline,sizeof(ExpTrampoline))||*reinterpret_cast<const uint32_t *>(base+ScoreSite)!=ScoreBranch||std::memcmp(reinterpret_cast<const void *>(base+ScoreCode),ScoreTrampoline,sizeof(ScoreTrampoline))||*reinterpret_cast<const uint32_t *>(base+TimerSite)!=TimerBranch||std::memcmp(reinterpret_cast<const void *>(base+TimerCode),TimerTrampoline,sizeof(TimerTrampoline))||*reinterpret_cast<const uint32_t *>(base+GachaSite)!=GachaBranch||std::memcmp(reinterpret_cast<const void *>(base+GachaCode),GachaTrampoline,sizeof(GachaTrampoline))||*reinterpret_cast<const uint32_t *>(base+TsumExpSite)!=TsumExpBranch||std::memcmp(reinterpret_cast<const void *>(base+TsumExpCode),TsumExpTrampoline,sizeof(TsumExpTrampoline)))return nullptr;
     return reinterpret_cast<uint32_t *>(base+Config);
 }
 void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__atomic_store_n(ptr,tsum::pack(enabled,amount,max),__ATOMIC_RELEASE); }
@@ -173,13 +167,13 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     CGPoint _lastHold;
     NSUInteger _pageIndex;
     UITextField *_field,*_medalField,*_expField,*_factorField,*_scoreField,*_scoreFactorField,*_tsumExpField;
-    UISwitch *_coin,*_medal,*_expSwitch,*_factorSwitch,*_scoreSwitch,*_scoreFactorSwitch,*_instantSwitch,*_freezeSwitch,*_resultSwitch,*_gachaSwitch,*_tsumExpSwitch,*_keepSwitch,*_privacySwitch;
+    UISwitch *_coin,*_medal,*_expSwitch,*_factorSwitch,*_scoreSwitch,*_scoreFactorSwitch,*_instantSwitch,*_freezeSwitch,*_gachaSwitch,*_tsumExpSwitch,*_keepSwitch,*_privacySwitch;
     UILabel *_status,*_medalStatus,*_expStatus,*_factorStatus,*_scoreStatus,*_scoreFactorStatus,*_tsumExpStatus;
     __weak UIWindow *_window;
     UILabel *_privacyLabel;
     uint32_t *_config;
     uint32_t _amount,_medalAmount,_expAmount,_factor,_expMode,_scoreAmount,_scoreFactor,_scoreMode,_timerMode,_tsumExpFactor;
-    BOOL _enabled,_medalEnabled,_keep,_privacy,_resultEnabled,_gachaEnabled,_tsumExpEnabled;
+    BOOL _enabled,_medalEnabled,_keep,_privacy,_gachaEnabled,_tsumExpEnabled;
 }
 - (UILabel *)label:(NSString *)name frame:(CGRect)frame size:(CGFloat)size{
     UILabel *v=[[UILabel alloc]initWithFrame:frame];v.text=name;v.textColor=Ink();v.font=[UIFont boldSystemFontOfSize:size];return v;
@@ -218,10 +212,10 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
 - (void)save{
     NSUserDefaults *d=NSUserDefaults.standardUserDefaults;
     if(!_keep){[d removeObjectForKey:Pref];return;}
-    [d setObject:@{@"keep":@YES,@"enabled":@(_enabled),@"amount":@(_amount),@"medalEnabled":@(_medalEnabled),@"medalAmount":@(_medalAmount),@"expAmount":@(_expAmount),@"expFactor":@(_factor),@"expMode":@(_expMode),@"scoreAmount":@(_scoreAmount),@"scoreFactor":@(_scoreFactor),@"scoreMode":@(_scoreMode),@"timerMode":@(_timerMode),@"resultEnabled":@(_resultEnabled),@"gachaEnabled":@(_gachaEnabled),@"tsumExpEnabled":@(_tsumExpEnabled),@"tsumExpFactor":@(_tsumExpFactor),@"privacy":@(_privacy)} forKey:Pref];
+    [d setObject:@{@"keep":@YES,@"enabled":@(_enabled),@"amount":@(_amount),@"medalEnabled":@(_medalEnabled),@"medalAmount":@(_medalAmount),@"expAmount":@(_expAmount),@"expFactor":@(_factor),@"expMode":@(_expMode),@"scoreAmount":@(_scoreAmount),@"scoreFactor":@(_scoreFactor),@"scoreMode":@(_scoreMode),@"timerMode":@(_timerMode),@"gachaEnabled":@(_gachaEnabled),@"tsumExpEnabled":@(_tsumExpEnabled),@"tsumExpFactor":@(_tsumExpFactor),@"privacy":@(_privacy)} forKey:Pref];
 }
 - (void)load{
-    _keep=YES;_amount=5;_medalAmount=5;_expAmount=10000;_factor=1000;_expMode=0;_scoreAmount=1000000;_scoreFactor=2;_scoreMode=0;_timerMode=0;_resultEnabled=NO;_gachaEnabled=NO;_tsumExpEnabled=NO;_tsumExpFactor=1000;
+    _keep=YES;_amount=5;_medalAmount=5;_expAmount=10000;_factor=1000;_expMode=0;_scoreAmount=1000000;_scoreFactor=2;_scoreMode=0;_timerMode=0;_gachaEnabled=NO;_tsumExpEnabled=NO;_tsumExpFactor=1000;
     NSDictionary *d=[NSUserDefaults.standardUserDefaults dictionaryForKey:Pref];
     if(![d[@"keep"] isKindOfClass:NSNumber.class]||![d[@"keep"] boolValue])return;
     NSNumber *amount=d[@"amount"];
@@ -239,7 +233,6 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     if([sf isKindOfClass:NSNumber.class]&&sf.longLongValue>=0&&sf.longLongValue<=tsum::kMax)_scoreFactor=sf.unsignedIntValue;
     if([sm isKindOfClass:NSNumber.class]&&sm.longLongValue>=0&&sm.longLongValue<=2)_scoreMode=sm.unsignedIntValue;
     NSNumber *tm=d[@"timerMode"];if([tm isKindOfClass:NSNumber.class]&&tm.longLongValue>=0&&tm.longLongValue<=2)_timerMode=tm.unsignedIntValue;
-    _resultEnabled=[d[@"resultEnabled"] isKindOfClass:NSNumber.class]&&[d[@"resultEnabled"] boolValue];
     _gachaEnabled=[d[@"gachaEnabled"] isKindOfClass:NSNumber.class]&&[d[@"gachaEnabled"] boolValue];
     NSNumber *te=d[@"tsumExpFactor"];if([te isKindOfClass:NSNumber.class]&&te.longLongValue>=0&&te.longLongValue<=tsum::kMax)_tsumExpFactor=te.unsignedIntValue;
     _tsumExpEnabled=[d[@"tsumExpEnabled"] isKindOfClass:NSNumber.class]&&[d[@"tsumExpEnabled"] boolValue];
@@ -316,7 +309,7 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     NSMutableArray<UIButton *> *tabs=[NSMutableArray arrayWithCapacity:3];constexpr CGFloat tabWidth=(308-14)/3;
     for(NSInteger i=0;i<3;i++){UIButton *tab=[self outlinedChoice:[NSString stringWithFormat:@"%ld",(long)i+1] frame:CGRectMake(16+i*(tabWidth+7),TitleH,tabWidth,ControlH) action:@selector(selectPage:)];tab.tag=i;[header addSubview:tab];[tabs addObject:tab];}_tabs=[tabs copy];
     _scroll=[[UIScrollView alloc]initWithFrame:CGRectMake(0,HeaderH,W,ContentH)];_scroll.clipsToBounds=YES;_scroll.autoresizingMask=UIViewAutoresizingFlexibleHeight;_scroll.keyboardDismissMode=UIScrollViewKeyboardDismissModeInteractive;_scroll.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;[p addSubview:_scroll];
-    UIView *a=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,1090)],*b=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,550)],*c=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,ContentH)];
+    UIView *a=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,880)],*b=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,720)],*c=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,ContentH)];
     _pages=@[a,b,c];for(NSUInteger i=0;i<_pages.count;i++){_pages[i].tag=i;[_scroll addSubview:_pages[i]];}
     _coin=[self switchRow:@"コイン指定" y:6 in:a action:@selector(coinChanged) value:_enabled];
     _field=[self amountField:_amount y:6 in:a];_field.accessibilityLabel=@"コイン指定";
@@ -336,10 +329,6 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     _factorStatus=[self smallLabel:@"" frame:CGRectMake(16,747,308,22)];[a addSubview:_factorStatus];
     _instantSwitch=[self switchRow:@"即終了" y:780 in:a action:@selector(instantChanged) value:_timerMode==1];
     _freezeSwitch=[self switchRow:@"時間停止" y:825 in:a action:@selector(freezeChanged) value:_timerMode==2];
-    _tsumExpSwitch=[self switchRow:@"ツムEXP倍率指定" y:880 in:a action:@selector(tsumExpChanged) value:_tsumExpEnabled];
-    _tsumExpField=[self amountField:_tsumExpFactor y:880 in:a];_tsumExpField.accessibilityLabel=@"ツムEXP倍率指定";
-    _tsumExpPresets=[self addPresets:@[@"1000倍",@"2500倍",@"5000倍",@"1万倍"] values:@[@1000,@2500,@5000,@10000] y:880 in:a action:@selector(tsumExpPreset:)];
-    _tsumExpStatus=[self smallLabel:@"" frame:CGRectMake(16,1055,308,22)];[a addSubview:_tsumExpStatus];
     _scoreSwitch=[self switchRow:@"スコア数指定" y:6 in:b action:@selector(scoreChanged) value:_scoreMode==1];
     _scoreField=[self amountField:_scoreAmount y:6 in:b];_scoreField.accessibilityLabel=@"スコア数指定";
     _scorePresets=[self addPresets:@[@"100万",@"1000万",@"1億",@"10億",@"Max"] values:@[@1000000,@10000000,@100000000,@1000000000,@2147483647] y:6 in:b action:@selector(scorePreset:)];
@@ -348,8 +337,11 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     _scoreFactorField=[self amountField:_scoreFactor y:209 in:b];_scoreFactorField.accessibilityLabel=@"スコア倍率指定";
     _scoreFactorPresets=[self addPresets:@[@"2倍",@"10倍",@"100倍",@"1000倍",@"1万倍",@"10万倍",@"100万倍"] values:@[@2,@10,@100,@1000,@10000,@100000,@1000000] y:209 in:b action:@selector(scoreFactorPreset:)];
     _scoreFactorStatus=[self smallLabel:@"" frame:CGRectMake(16,427,308,22)];[b addSubview:_scoreFactorStatus];
-    _resultSwitch=[self switchRow:@"リザルトスキップ" y:456 in:b action:@selector(resultChanged) value:_resultEnabled];
-    _gachaSwitch=[self switchRow:@"ガチャスキップ" y:502 in:b action:@selector(gachaChanged) value:_gachaEnabled];
+    _tsumExpSwitch=[self switchRow:@"ツムEXP倍率指定" y:456 in:b action:@selector(tsumExpChanged) value:_tsumExpEnabled];
+    _tsumExpField=[self amountField:_tsumExpFactor y:456 in:b];_tsumExpField.accessibilityLabel=@"ツムEXP倍率指定";
+    _tsumExpPresets=[self addPresets:@[@"1000倍",@"2500倍",@"5000倍",@"1万倍"] values:@[@1000,@2500,@5000,@10000] y:456 in:b action:@selector(tsumExpPreset:)];
+    _tsumExpStatus=[self smallLabel:@"" frame:CGRectMake(16,631,308,22)];[b addSubview:_tsumExpStatus];
+    _gachaSwitch=[self switchRow:@"ガチャスキップ" y:662 in:b action:@selector(gachaChanged) value:_gachaEnabled];
     UIView *footer=[[UIView alloc]initWithFrame:CGRectMake(0,ActionY-FooterH,W,FooterH)];footer.autoresizingMask=UIViewAutoresizingFlexibleTopMargin;footer.backgroundColor=[UIColor colorWithRed:.14 green:.10 blue:.24 alpha:.80];[p addSubview:footer];
     _keepSwitch=[self switchFor:@"機能保持" right:164 centerY:26 container:footer action:@selector(keepChanged) value:_keep];
     [footer addSubview:[self smallLabel:@"機能保持" frame:CGRectMake(16,5,CGRectGetMinX(_keepSwitch.frame)-22,42)]];
@@ -369,7 +361,7 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     UIPanGestureRecognizer *g=[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(drag:)];[launcher addGestureRecognizer:g];
     _panelDrag=[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(drag:)];_panelDrag.delegate=self;_panelDrag.maximumNumberOfTouches=2;[p addGestureRecognizer:_panelDrag];[_scroll.panGestureRecognizer requireGestureRecognizerToFail:_panelDrag];
     UILongPressGestureRecognizer *hold=[[UILongPressGestureRecognizer alloc]initWithTarget:self action:@selector(holdDrag:)];hold.minimumPressDuration=.28;hold.allowableMovement=10;hold.cancelsTouchesInView=YES;[p addGestureRecognizer:hold];
-    _coin.enabled=_medal.enabled=_expSwitch.enabled=_factorSwitch.enabled=_scoreSwitch.enabled=_scoreFactorSwitch.enabled=_instantSwitch.enabled=_freezeSwitch.enabled=_resultSwitch.enabled=_gachaSwitch.enabled=_tsumExpSwitch.enabled=_config!=nullptr;if(!_config){_status.text=_medalStatus.text=_expStatus.text=_factorStatus.text=_scoreStatus.text=_scoreFactorStatus.text=_tsumExpStatus.text=@"対象バイナリ不一致";_status.textColor=_medalStatus.textColor=_expStatus.textColor=_factorStatus.textColor=_scoreStatus.textColor=_scoreFactorStatus.textColor=_tsumExpStatus.textColor=UIColor.systemRedColor;}
+    _coin.enabled=_medal.enabled=_expSwitch.enabled=_factorSwitch.enabled=_scoreSwitch.enabled=_scoreFactorSwitch.enabled=_instantSwitch.enabled=_freezeSwitch.enabled=_gachaSwitch.enabled=_tsumExpSwitch.enabled=_config!=nullptr;if(!_config){_status.text=_medalStatus.text=_expStatus.text=_factorStatus.text=_scoreStatus.text=_scoreFactorStatus.text=_tsumExpStatus.text=@"対象バイナリ不一致";_status.textColor=_medalStatus.textColor=_expStatus.textColor=_factorStatus.textColor=_scoreStatus.textColor=_scoreFactorStatus.textColor=_tsumExpStatus.textColor=UIColor.systemRedColor;}
     [self refreshPresets];[self selectPage:_tabs.firstObject];
 }
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gesture shouldReceiveTouch:(UITouch *)touch {
@@ -416,7 +408,7 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     if(_privacy&&![_surface setCaptureProtection:YES]){_privacy=NO;[_privacySwitch setOn:NO animated:NO];_privacySwitch.enabled=NO;_privacyLabel.text=@"このiOSでは利用不可";[self save];}
 }
 - (void)start{
-    _config=ConfigPointer();[self load];if(!_config){_enabled=NO;_medalEnabled=NO;_expMode=0;_scoreMode=0;_timerMode=0;_resultEnabled=NO;_gachaEnabled=NO;_tsumExpEnabled=NO;}[self publish];
+    _config=ConfigPointer();[self load];if(!_config){_enabled=NO;_medalEnabled=NO;_expMode=0;_scoreMode=0;_timerMode=0;_gachaEnabled=NO;_tsumExpEnabled=NO;}[self publish];
     NSNotificationCenter *n=NSNotificationCenter.defaultCenter;
     [n addObserver:self selector:@selector(active:) name:UIApplicationDidBecomeActiveNotification object:nil];
     [n addObserver:self selector:@selector(windowChanged:) name:UIWindowDidBecomeKeyNotification object:nil];
@@ -435,7 +427,7 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
 
 - (void)openMenu{_surface.panel.hidden=NO;_surface.launcher.hidden=YES;[_launcherAnimation stopAnimating];[_surface setNeedsLayout];}
 - (void)publish{
-    if(_config){Publish(_config,_enabled,_amount,tsum::kCoinMax);Publish(_config+1,_medalEnabled,_medalAmount,tsum::kMedalMax);__atomic_store_n(reinterpret_cast<uint64_t *>(_config+2),tsum::packExp(_expMode,_expAmount,_factor),__ATOMIC_RELEASE);__atomic_store_n(reinterpret_cast<uint64_t *>(_config+4),tsum::packExp(_scoreMode,_scoreAmount,_scoreFactor),__ATOMIC_RELEASE);__atomic_store_n(_config+6,_timerMode,__ATOMIC_RELEASE);__atomic_store_n(_config+7,_resultEnabled?1u:0u,__ATOMIC_RELEASE);__atomic_store_n(_config+8,_gachaEnabled?1u:0u,__ATOMIC_RELEASE);Publish(_config+9,_tsumExpEnabled,_tsumExpFactor,tsum::kMax);}
+    if(_config){Publish(_config,_enabled,_amount,tsum::kCoinMax);Publish(_config+1,_medalEnabled,_medalAmount,tsum::kMedalMax);__atomic_store_n(reinterpret_cast<uint64_t *>(_config+2),tsum::packExp(_expMode,_expAmount,_factor),__ATOMIC_RELEASE);__atomic_store_n(reinterpret_cast<uint64_t *>(_config+4),tsum::packExp(_scoreMode,_scoreAmount,_scoreFactor),__ATOMIC_RELEASE);__atomic_store_n(_config+6,_timerMode,__ATOMIC_RELEASE);__atomic_store_n(_config+7,0u,__ATOMIC_RELEASE);__atomic_store_n(_config+8,_gachaEnabled?1u:0u,__ATOMIC_RELEASE);Publish(_config+9,_tsumExpEnabled,_tsumExpFactor,tsum::kMax);}
 }
 - (void)clampEditedField:(UITextField *)field{
     if(field.markedTextRange)return;
@@ -466,7 +458,7 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
 - (void)closeMenu{
     UITextField *invalid=nil;
     for(UITextField *f in @[_field,_medalField,_expField,_factorField,_scoreField,_scoreFactorField,_tsumExpField])if(![self commitField:f]&&!invalid)invalid=f;
-    if(invalid){[self selectPage:_tabs[(invalid==_scoreField||invalid==_scoreFactorField)?1:0]];[self fieldFocused:invalid];return;}
+    if(invalid){[self selectPage:_tabs[(invalid==_scoreField||invalid==_scoreFactorField||invalid==_tsumExpField)?1:0]];[self fieldFocused:invalid];return;}
     [_surface endEditing:YES];_surface.panel.hidden=YES;_surface.launcher.hidden=NO;[_launcherAnimation startAnimating];[_surface setNeedsLayout];
 }
 - (void)coinChanged{
@@ -525,7 +517,6 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     else if(_timerMode==2)_timerMode=0;
     [self publish];[self save];
 }
-- (void)resultChanged{_resultEnabled=_resultSwitch.on&&_config!=nullptr;[self publish];[self save];}
 - (void)gachaChanged{_gachaEnabled=_gachaSwitch.on&&_config!=nullptr;[self publish];[self save];}
 - (void)tsumExpChanged{
     if(_tsumExpSwitch.on&&![self commitField:_tsumExpField]){[_tsumExpSwitch setOn:NO animated:YES];return;}
