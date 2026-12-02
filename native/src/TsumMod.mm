@@ -349,7 +349,7 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     NSMutableArray<UIButton *> *tabs=[NSMutableArray arrayWithCapacity:3];constexpr CGFloat tabWidth=(308-14)/3;
     for(NSInteger i=0;i<3;i++){UIButton *tab=[self outlinedChoice:[NSString stringWithFormat:@"%ld",(long)i+1] frame:CGRectMake(16+i*(tabWidth+7),TitleH,tabWidth,ControlH) action:@selector(selectPage:)];tab.tag=i;[header addSubview:tab];[tabs addObject:tab];}_tabs=[tabs copy];
     _scroll=[[UIScrollView alloc]initWithFrame:CGRectMake(0,HeaderH,W,ContentH)];_scroll.clipsToBounds=YES;_scroll.autoresizingMask=UIViewAutoresizingFlexibleHeight;_scroll.keyboardDismissMode=UIScrollViewKeyboardDismissModeInteractive;_scroll.contentInsetAdjustmentBehavior=UIScrollViewContentInsetAdjustmentNever;[p addSubview:_scroll];
-    UIView *a=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,1160)],*b=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,720)],*c=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,ContentH)];
+    UIView *a=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,1535)],*b=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,330)],*c=[[UIView alloc]initWithFrame:CGRectMake(0,0,W,ContentH)];
     _pages=@[a,b,c];for(NSUInteger i=0;i<_pages.count;i++){_pages[i].tag=i;[_scroll addSubview:_pages[i]];}
     _coin=[self switchRow:@"コイン指定" y:6 in:a action:@selector(coinChanged) value:_enabled];
     _field=[self amountField:_amount y:6 in:a];_field.accessibilityLabel=@"コイン指定";
@@ -367,34 +367,34 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     _factorField=[self amountField:_factor y:572 in:a];_factorField.accessibilityLabel=@"プレイヤーランクEXP倍率指定";
     _factorPresets=[self addPresets:@[@"1000倍",@"2500倍",@"5000倍",@"1万倍"] values:@[@1000,@2500,@5000,@10000] y:572 in:a action:@selector(factorPreset:)];
     _factorStatus=[self smallLabel:@"" frame:CGRectMake(16,747,308,22)];[a addSubview:_factorStatus];
-    _instantSwitch=[self switchRow:@"即終了" y:780 in:a action:@selector(instantChanged) value:_timerMode==1];
-    _freezeSwitch=[self switchRow:@"時間停止" y:825 in:a action:@selector(freezeChanged) value:_timerMode==2];
-    _speedSwitch=[self switchRow:@"倍速指定" y:875 in:a action:@selector(speedChanged) value:_speedEnabled];
-    [a addSubview:[self smallLabel:@"倍率" frame:CGRectMake(16,921,124,36)]];
-    _speedBack=[self button:@"<" frame:CGRectMake(146,921,40,36) action:@selector(adjustSpeed:)];
+    _tsumExpSwitch=[self switchRow:@"ツムEXP倍率指定" y:780 in:a action:@selector(tsumExpChanged) value:_tsumExpEnabled];
+    _tsumExpField=[self amountField:_tsumExpFactor y:780 in:a];_tsumExpField.accessibilityLabel=@"ツムEXP倍率指定";
+    _tsumExpPresets=[self addPresets:@[@"1000倍",@"2500倍",@"5000倍",@"1万倍"] values:@[@1000,@2500,@5000,@10000] y:780 in:a action:@selector(tsumExpPreset:)];
+    _tsumExpStatus=[self smallLabel:@"" frame:CGRectMake(16,955,308,22)];[a addSubview:_tsumExpStatus];
+    _speedSwitch=[self switchRow:@"倍速指定" y:983 in:a action:@selector(speedChanged) value:_speedEnabled];
+    [a addSubview:[self smallLabel:@"倍率" frame:CGRectMake(16,1029,124,36)]];
+    _speedBack=[self button:@"<" frame:CGRectMake(146,1029,40,36) action:@selector(adjustSpeed:)];
     _speedBack.tag=-1;_speedBack.accessibilityLabel=@"倍速を下げる";[a addSubview:_speedBack];
-    _speedValue=[self label:@"" frame:CGRectMake(193,921,82,36) size:15];
+    _speedValue=[self label:@"" frame:CGRectMake(193,1029,82,36) size:15];
     _speedValue.textAlignment=NSTextAlignmentCenter;_speedValue.font=[UIFont monospacedDigitSystemFontOfSize:15 weight:UIFontWeightMedium];[a addSubview:_speedValue];
-    _speedForward=[self button:@">" frame:CGRectMake(284,921,40,36) action:@selector(adjustSpeed:)];
+    _speedForward=[self button:@">" frame:CGRectMake(284,1029,40,36) action:@selector(adjustSpeed:)];
     _speedForward.tag=1;_speedForward.accessibilityLabel=@"倍速を上げる";[a addSubview:_speedForward];
     [self refreshSpeed];
-    _myTsumSwitch=[self switchRow:@"マイツムのみ落下" y:970 in:a action:@selector(myTsumChanged) value:_myTsumEnabled];
-    _matchSkipSwitch=[self switchRow:@"試合スキップ" y:1015 in:a action:@selector(matchSkipChanged) value:_timerMode==3];
-    _infiniteFeverSwitch=[self switchRow:@"無限フィーバー" y:1060 in:a action:@selector(infiniteFeverChanged) value:_infiniteFeverEnabled];
-    _instantFeverSwitch=[self switchRow:@"即フィーバー" y:1105 in:a action:@selector(instantFeverChanged) value:_instantFeverEnabled];
-    _scoreSwitch=[self switchRow:@"スコア数指定" y:6 in:b action:@selector(scoreChanged) value:_scoreMode==1];
-    _scoreField=[self amountField:_scoreAmount y:6 in:b];_scoreField.accessibilityLabel=@"スコア数指定";
-    _scorePresets=[self addPresets:@[@"100万",@"1000万",@"1億",@"10億",@"Max"] values:@[@1000000,@10000000,@100000000,@1000000000,@2147483647] y:6 in:b action:@selector(scorePreset:)];
-    _scoreStatus=[self smallLabel:@"" frame:CGRectMake(16,181,308,22)];[b addSubview:_scoreStatus];
-    _scoreFactorSwitch=[self switchRow:@"スコア倍率指定" y:209 in:b action:@selector(scoreFactorChanged) value:_scoreMode==2];
-    _scoreFactorField=[self amountField:_scoreFactor y:209 in:b];_scoreFactorField.accessibilityLabel=@"スコア倍率指定";
-    _scoreFactorPresets=[self addPresets:@[@"2倍",@"10倍",@"100倍",@"1000倍",@"1万倍",@"10万倍",@"100万倍"] values:@[@2,@10,@100,@1000,@10000,@100000,@1000000] y:209 in:b action:@selector(scoreFactorPreset:)];
-    _scoreFactorStatus=[self smallLabel:@"" frame:CGRectMake(16,427,308,22)];[b addSubview:_scoreFactorStatus];
-    _tsumExpSwitch=[self switchRow:@"ツムEXP倍率指定" y:456 in:b action:@selector(tsumExpChanged) value:_tsumExpEnabled];
-    _tsumExpField=[self amountField:_tsumExpFactor y:456 in:b];_tsumExpField.accessibilityLabel=@"ツムEXP倍率指定";
-    _tsumExpPresets=[self addPresets:@[@"1000倍",@"2500倍",@"5000倍",@"1万倍"] values:@[@1000,@2500,@5000,@10000] y:456 in:b action:@selector(tsumExpPreset:)];
-    _tsumExpStatus=[self smallLabel:@"" frame:CGRectMake(16,631,308,22)];[b addSubview:_tsumExpStatus];
-    _gachaSwitch=[self switchRow:@"ガチャスキップ" y:662 in:b action:@selector(gachaChanged) value:_gachaEnabled];
+    _scoreSwitch=[self switchRow:@"スコア数指定" y:1080 in:a action:@selector(scoreChanged) value:_scoreMode==1];
+    _scoreField=[self amountField:_scoreAmount y:1080 in:a];_scoreField.accessibilityLabel=@"スコア数指定";
+    _scorePresets=[self addPresets:@[@"100万",@"1000万",@"1億",@"10億",@"Max"] values:@[@1000000,@10000000,@100000000,@1000000000,@2147483647] y:1080 in:a action:@selector(scorePreset:)];
+    _scoreStatus=[self smallLabel:@"" frame:CGRectMake(16,1255,308,22)];[a addSubview:_scoreStatus];
+    _scoreFactorSwitch=[self switchRow:@"スコア倍率指定" y:1283 in:a action:@selector(scoreFactorChanged) value:_scoreMode==2];
+    _scoreFactorField=[self amountField:_scoreFactor y:1283 in:a];_scoreFactorField.accessibilityLabel=@"スコア倍率指定";
+    _scoreFactorPresets=[self addPresets:@[@"2倍",@"10倍",@"100倍",@"1000倍",@"1万倍",@"10万倍",@"100万倍"] values:@[@2,@10,@100,@1000,@10000,@100000,@1000000] y:1283 in:a action:@selector(scoreFactorPreset:)];
+    _scoreFactorStatus=[self smallLabel:@"" frame:CGRectMake(16,1501,308,22)];[a addSubview:_scoreFactorStatus];
+    _freezeSwitch=[self switchRow:@"時間停止" y:6 in:b action:@selector(freezeChanged) value:_timerMode==2];
+    _instantSwitch=[self switchRow:@"即終了" y:51 in:b action:@selector(instantChanged) value:_timerMode==1];
+    _myTsumSwitch=[self switchRow:@"マイツムのみ落下" y:96 in:b action:@selector(myTsumChanged) value:_myTsumEnabled];
+    _matchSkipSwitch=[self switchRow:@"試合スキップ" y:141 in:b action:@selector(matchSkipChanged) value:_timerMode==3];
+    _infiniteFeverSwitch=[self switchRow:@"無限フィーバー" y:186 in:b action:@selector(infiniteFeverChanged) value:_infiniteFeverEnabled];
+    _instantFeverSwitch=[self switchRow:@"即フィーバー" y:231 in:b action:@selector(instantFeverChanged) value:_instantFeverEnabled];
+    _gachaSwitch=[self switchRow:@"ガチャスキップ" y:276 in:b action:@selector(gachaChanged) value:_gachaEnabled];
     UIView *footer=[[UIView alloc]initWithFrame:CGRectMake(0,ActionY-FooterH,W,FooterH)];footer.autoresizingMask=UIViewAutoresizingFlexibleTopMargin;footer.backgroundColor=[UIColor colorWithRed:.14 green:.10 blue:.24 alpha:.80];[p addSubview:footer];
     _keepSwitch=[self switchFor:@"機能保持" right:164 centerY:26 container:footer action:@selector(keepChanged) value:_keep];
     [footer addSubview:[self smallLabel:@"機能保持" frame:CGRectMake(16,5,CGRectGetMinX(_keepSwitch.frame)-22,42)]];
@@ -524,7 +524,7 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
 - (void)closeMenu{
     UITextField *invalid=nil;
     for(UITextField *f in @[_field,_medalField,_expField,_factorField,_scoreField,_scoreFactorField,_tsumExpField])if(![self commitField:f]&&!invalid)invalid=f;
-    if(invalid){[self selectPage:_tabs[(invalid==_scoreField||invalid==_scoreFactorField||invalid==_tsumExpField)?1:0]];[self fieldFocused:invalid];return;}
+    if(invalid){[self selectPage:_tabs[0]];[self fieldFocused:invalid];return;}
     [_surface endEditing:YES];_surface.panel.hidden=YES;_surface.launcher.hidden=NO;[_launcherAnimation startAnimating];[_surface setNeedsLayout];
 }
 - (void)coinChanged{
