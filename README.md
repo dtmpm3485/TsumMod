@@ -1,4 +1,21 @@
-# AUTOCAT JP — TsumMod UI Preview
+# AUTOCAT JP — TsumMod
+
+## バージョン情報
+
+| 項目 | 内容 |
+| --- | --- |
+| 対象バージョン | 12.12.0 |
+| 管理ブランチ | `main` |
+| ネイティブ版の移行元 | `build/native-12.11.0` |
+| 最終確認済みビルド履歴 | 2026-12-02 |
+
+2026年11月28日のコミット `8efa580` で対象バージョンを12.12.0へ移行しました。旧ブランチ名の12.11.0は履歴上の名称です。
+
+### ソース管理状況
+
+`main` にはネイティブ版と独立したUIプレビューの両方が含まれます。試合スキップ削除版IPAとの完全一致および実機動作は未検証です。対象バージョンの表記はゲームの対応対象を示し、Framework自身のバージョン番号とは区別します。
+
+## 独立したUIプレビュー
 
 Objective-C++ / UIKit の独立したローカルUIテストアプリです。既存の [modmenu](https://github.com/dtmpm3485/modmenu/blob/main/modmenu.mm)（blob `dfcf4946ac8dd73ceed26664178b4a3eb7a2bc0a`）の配色、340ptパネル、角丸、ぼかし、ドラッグ可能なランチャー、設定保存の構成を参考にしています。
 
@@ -9,7 +26,7 @@ Objective-C++ / UIKit の独立したローカルUIテストアプリです。�
 
 実際のゲームのバイナリ、通信、アカウント、通貨には接続しません。IPAおよび署名情報は含めません。
 
-## ビルド（macOS、Xcode、iOS Simulator SDK）
+### UIプレビューのビルド（macOS、Xcode、iOS Simulator SDK）
 
 ```sh
 bash build.sh
@@ -18,7 +35,7 @@ xcrun simctl install booted build/TsumMenuPreview.app
 xcrun simctl launch booted local.autocat.tsumpreview
 ```
 
-## C++テスト
+### UIプレビューのC++テスト
 
 ```sh
 c++ -std=c++17 -Wall -Wextra -Werror tests/test_coin.cpp -o /tmp/tsum-test
