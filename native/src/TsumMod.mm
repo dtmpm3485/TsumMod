@@ -11,58 +11,58 @@
 #include "CoinState.hpp"
 
 namespace {
-constexpr uintptr_t Site=0x1a5ad4, Code=0x22cc100, Config=0x2b33948;
-constexpr uint32_t Branch=0x1484998b;
-constexpr uint32_t Trampoline[]={0xf81f0ff0,0xf0004330,0x91252210,0x88dffe10,0x36f80090,0x12007a01,0xf84107f0,0x177b666f,0x0b090101,0xf84107f0,0x177b666c};
-constexpr uintptr_t MedalSite=0x4a2fac, MedalCode=0x22cc140;
-constexpr uint32_t MedalBranch=0x1478a465;
-constexpr uint32_t MedalTrampoline[]={0xf81f0ff0,0xf0004330,0x91253210,0x88dffe10,0x36f80090,0x12007a01,0xf84107f0,0x17875b95,0xaa0003e1,0xf84107f0,0x17875b92};
-constexpr uintptr_t ExpSite=0x9cce0c,ExpCode=0x22cc180;
-constexpr uint32_t ExpBranch=0x1463fcdd;
-constexpr uint32_t ExpTrampoline[]={0xa9bf47f0,0xf0004330,0x91254210,0xc8dffe10,0xb6f801d0,0xb6f00130,0xb7f80194,0x12007a10,0x9bd07e91,0xb50000f1,0x9b107e81,0xd35ffc31,0xb5000091,0x14000006,0x12007a01,0x14000004,0x12b00001,0x14000002,0xaa1403e1,0xa8c147f0,0x179c0310};
-constexpr uintptr_t ScoreSite=0x9cc350,ScoreCode=0x22cc200;
-constexpr uint32_t ScoreBranch=0x1463ffac;
-constexpr uint32_t ScoreTrampoline[]={0xa9bf47f0,0xf0004330,0x91256210,0xc8dffe10,0xb6f801d0,0xb6f00130,0xb7f80180,0x12007a10,0x9bd07c11,0xb50000f1,0x9b107c01,0xd35ffc31,0xb5000091,0x14000006,0x12007a01,0x14000004,0x12b00001,0x14000002,0xaa0003e1,0xa8c147f0,0x179c0041};
-constexpr uintptr_t TimerSite=0x9b84c4,TimerCode=0x22cc280;
-constexpr uint32_t TimerBranch=0x14644f6f;
-constexpr uint32_t TimerTrampoline[]={0xf81f0ff0,0xf0004330,0x91258210,0x88dffe10,0x340000b0,0x37000050,0x14000004,0x1e2703e0,0x14000002,0x1e293800,0xf84107f0,0x179bb087};
-constexpr uintptr_t GachaSite=0x988dc4,GachaCode=0x22cc340;
-constexpr uint32_t GachaBranch=0x14650d5f;
+constexpr uintptr_t Site=0x1ab25c, Code=0x232c100, Config=0x2ba5af8;
+constexpr uint32_t Branch=0x148603a9;
+constexpr uint32_t Trampoline[]={0xf81f0ff0,0xb00043d0,0x912be210,0x88dffe10,0x36f80090,0x12007a01,0xf84107f0,0x1779fc51,0x0b090101,0xf84107f0,0x1779fc4e};
+constexpr uintptr_t MedalSite=0x4b3968, MedalCode=0x232c140;
+constexpr uint32_t MedalBranch=0x1479e1f6;
+constexpr uint32_t MedalTrampoline[]={0xf81f0ff0,0xb00043d0,0x912bf210,0x88dffe10,0x36f80090,0x12007a01,0xf84107f0,0x17861e04,0xaa0003e1,0xf84107f0,0x17861e01};
+constexpr uintptr_t ExpSite=0xa08a74,ExpCode=0x232c180;
+constexpr uint32_t ExpBranch=0x14648dc3;
+constexpr uint32_t ExpTrampoline[]={0xa9bf47f0,0xb00043d0,0x912c0210,0xc8dffe10,0xb6f801d0,0xb6f00130,0xb7f80194,0x12007a10,0x9bd07e91,0xb50000f1,0x9b107e81,0xd35ffc31,0xb5000091,0x14000006,0x12007a01,0x14000004,0x12b00001,0x14000002,0xaa1403e1,0xa8c147f0,0x179b722a};
+constexpr uintptr_t ScoreSite=0xa07fb8,ScoreCode=0x232c200;
+constexpr uint32_t ScoreBranch=0x14649092;
+constexpr uint32_t ScoreTrampoline[]={0xa9bf47f0,0xb00043d0,0x912c2210,0xc8dffe10,0xb6f801d0,0xb6f00130,0xb7f80180,0x12007a10,0x9bd07c11,0xb50000f1,0x9b107c01,0xd35ffc31,0xb5000091,0x14000006,0x12007a01,0x14000004,0x12b00001,0x14000002,0xaa0003e1,0xa8c147f0,0x179b6f5b};
+constexpr uintptr_t TimerSite=0x9f410c,TimerCode=0x232c280;
+constexpr uint32_t TimerBranch=0x1464e05d;
+constexpr uint32_t TimerTrampoline[]={0xf81f0ff0,0xb00043d0,0x912c4210,0x88dffe10,0x340000b0,0x37000050,0x14000004,0x1e2703e0,0x14000002,0x1e293800,0xf84107f0,0x179b1f99};
+constexpr uintptr_t GachaSite=0x9c4a10,GachaCode=0x232c340;
+constexpr uint32_t GachaBranch=0x14659e4c;
 // Select the path once; the enabled path relocates the original intervening
 // instructions together with the five supplied changes, preserving local branches.
-constexpr uint32_t GachaTrampoline[]={0xf81f0ff0,0xf0004330,0x9125a210,0x88dffe10,0x34000330,0xf84107f0,0xf94007e0,0x52800001,0x979b3c13,0xd503201f,0xf94007e0,0xb4000100,0xb9400808,0x71000508,0xb9000808,0x54000081,0xf9400008,0xf9400508,0xd63f0100,0xb4000133,0xb9400a68,0x71000508,0xb9000a68,0x540000a1,0xf9400268,0xf9400508,0xaa1303e0,0xd63f0100,0x179af2a5,0xf84107f0,0xaa1603e0,0xaa1403e1,0x9781e131,0xaa0003f4,0x179af283};
+constexpr uint32_t GachaTrampoline[]={0xf81f0ff0,0xb00043d0,0x912c6210,0x88dffe10,0x34000330,0xf84107f0,0xf94007e0,0x52800001,0x979aab26,0xd503201f,0xf94007e0,0xb4000100,0xb9400808,0x71000508,0xb9000808,0x54000081,0xf9400008,0xf9400508,0xd63f0100,0xb4000133,0xb9400a68,0x71000508,0xb9000a68,0x540000a1,0xf9400268,0xf9400508,0xaa1303e0,0xd63f0100,0x179a61b8,0xf84107f0,0xaa1603e0,0xaa1403e1,0x97809c17,0xaa0003f4,0x179a6196};
 // This site increments the decoded per-event counter by one.
-constexpr uintptr_t TsumExpSite=0x9beefc,TsumExpCode=0x22cc400;
-constexpr uint32_t TsumExpBranch=0x14643541;
-constexpr uint32_t TsumExpTrampoline[]={0xf81f0ff0,0xf0004330,0x9125b210,0x88dffe10,0x36f800f0,0x37f800ca,0x12007a10,0x0b100141,0x36f80081,0x12b00001,0x14000002,0x11000541,0xf84107f0,0x179bcab3};
-constexpr uintptr_t SpeedSite=0x1856ed8,SpeedCode=0x22cc440;
-constexpr uint32_t SpeedBranch=0x1429d55a;
-constexpr uint32_t SpeedTrampoline[]={0xf81f0ff0,0xf0004330,0x9125c210,0x88dffe10,0x34000070,0x1e270200,0x14000002,0xbd401260,0xf84107f0,0x17d62a9e};
+constexpr uintptr_t TsumExpSite=0x9fab40,TsumExpCode=0x232c400;
+constexpr uint32_t TsumExpBranch=0x1464c630;
+constexpr uint32_t TsumExpTrampoline[]={0xf81f0ff0,0xb00043d0,0x912c7210,0x88dffe10,0x36f800f0,0x37f800ca,0x12007a10,0x0b100141,0x36f80081,0x12b00001,0x14000002,0x11000541,0xf84107f0,0x179b39c4};
+constexpr uintptr_t SpeedSite=0x18a4f74,SpeedCode=0x232c440;
+constexpr uint32_t SpeedBranch=0x142a1d33;
+constexpr uint32_t SpeedTrampoline[]={0xf81f0ff0,0xb00043d0,0x912c8210,0x88dffe10,0x34000070,0x1e270200,0x14000002,0xbd401260,0xf84107f0,0x17d5e2c5};
 constexpr float SpeedValues[]={1.5f,2.f,3.f,4.f,5.f,6.f,7.f,8.f,9.f,10.f};
 constexpr NSUInteger SpeedCount=sizeof(SpeedValues)/sizeof(SpeedValues[0]);
-constexpr uintptr_t MyTsumSite=0x9b80c4,MyTsumCode=0x22cc480;
-constexpr uint32_t MyTsumBranch=0x146450ef;
+constexpr uintptr_t MyTsumSite=0x9f3d0c,MyTsumCode=0x232c480;
+constexpr uint32_t MyTsumBranch=0x1464e1dd;
 // Restore SP before either load, since the original instruction is SP-relative.
-constexpr uint32_t MyTsumTrampoline[]={0xf81f0ff0,0xf0004330,0x9125d210,0x88dffe10,0x34000090,0xf84107f0,0xb9419a61,0x179baf0b,0xf84107f0,0xb9400fe1,0x179baf08};
-constexpr uintptr_t MatchSkipStartSite=0x9b5a64,MatchSkipStartCode=0x22cc4c0;
-constexpr uint32_t MatchSkipStartBranch=0x14645a97;
-constexpr uint32_t MatchSkipStartTrampoline[]={0xf81f0ff0,0xf0004330,0x91258210,0x88dffe10,0x36000090,0x36080070,0xf84107f0,0x179ba57b,0xf84107f0,0x54000040,0x179ba578,0x179ba55f};
-constexpr uintptr_t MatchSkipDelaySite=0x9b9940,MatchSkipDelayCode=0x22cc500;
-constexpr uint32_t MatchSkipDelayBranch=0x14644af0;
-constexpr uint32_t MatchSkipDelayTrampoline[]={0xf81f0ff0,0xf0004330,0x91258210,0x88dffe10,0x36000090,0x36080070,0x1e2703e1,0x14000002,0x1e211001,0xf84107f0,0x179bb507};
-constexpr uintptr_t InfiniteFeverSite=0x4d220c,InfiniteFeverCode=0x22cc540;
-constexpr uint32_t InfiniteFeverBranch=0x1477e8cd;
-constexpr uint32_t InfiniteFeverTrampoline[]={0xf81f0ff0,0xf0004330,0x9125e210,0x88dffe10,0x34000050,0x14000002,0x1e283800,0xf84107f0,0x1788172c};
-constexpr uintptr_t InstantFeverSite=0x4d20c4,InstantFeverCode=0x22cc580;
-constexpr uint32_t InstantFeverBranch=0x1477e92f;
-constexpr uint32_t InstantFeverTrampoline[]={0xf81f0ff0,0xf0004330,0x9125f210,0x88dffe10,0x34000070,0xf84107f0,0x178816cc,0xf84107f0,0x5400004c,0x178816ce,0x178816c8};
+constexpr uint32_t MyTsumTrampoline[]={0xf81f0ff0,0xb00043d0,0x912c9210,0x88dffe10,0x34000090,0xf84107f0,0xb9419a61,0x179b1e1d,0xf84107f0,0xb9400fe1,0x179b1e1a};
+constexpr uintptr_t MatchSkipStartSite=0x9f16ac,MatchSkipStartCode=0x232c4c0;
+constexpr uint32_t MatchSkipStartBranch=0x1464eb85;
+constexpr uint32_t MatchSkipStartTrampoline[]={0xf81f0ff0,0xb00043d0,0x912c4210,0x88dffe10,0x36000090,0x36080070,0xf84107f0,0x179b148d,0xf84107f0,0x54000040,0x179b148a,0x179b1471};
+constexpr uintptr_t MatchSkipDelaySite=0x9f5588,MatchSkipDelayCode=0x232c500;
+constexpr uint32_t MatchSkipDelayBranch=0x1464dbde;
+constexpr uint32_t MatchSkipDelayTrampoline[]={0xf81f0ff0,0xb00043d0,0x912c4210,0x88dffe10,0x36000090,0x36080070,0x1e2703e1,0x14000002,0x1e211001,0xf84107f0,0x179b2419};
+constexpr uintptr_t InfiniteFeverSite=0x4e2bc4,InfiniteFeverCode=0x232c540;
+constexpr uint32_t InfiniteFeverBranch=0x1479265f;
+constexpr uint32_t InfiniteFeverTrampoline[]={0xf81f0ff0,0xb00043d0,0x912ca210,0x88dffe10,0x34000050,0x14000002,0x1e283800,0xf84107f0,0x1786d99a};
+constexpr uintptr_t InstantFeverSite=0x4e2a7c,InstantFeverCode=0x232c580;
+constexpr uint32_t InstantFeverBranch=0x147926c1;
+constexpr uint32_t InstantFeverTrampoline[]={0xf81f0ff0,0xb00043d0,0x912cb210,0x88dffe10,0x34000070,0xf84107f0,0x1786d93a,0xf84107f0,0x5400004c,0x1786d93c,0x1786d936};
 NSString *const Pref=@"autocat.tsum.native.v1";
 constexpr CGFloat W=340, TitleH=40, ControlH=36, HeaderH=84, ContentH=308, FooterH=94, ActionH=52, ActionY=HeaderH+ContentH+FooterH, H=ActionY+ActionH, Side=48;
 UIColor *Accent(){return [UIColor colorWithRed:.78 green:.72 blue:1 alpha:1];}
 UIColor *Ink(){return [UIColor colorWithRed:.98 green:.96 blue:1 alpha:1];}
 uint32_t *ConfigPointer(){
     NSBundle *bundle=NSBundle.mainBundle;
-    if(![bundle.bundleIdentifier isEqualToString:@"com.linecorp.LGTMTM"] || ![[bundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] isEqualToString:@"12.12.0"]) return nullptr;
+    if(![bundle.bundleIdentifier isEqualToString:@"com.linecorp.LGTMTM"] || ![[bundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] isEqualToString:@"13.1.0"]) return nullptr;
     const auto *h=reinterpret_cast<const mach_header_64 *>(_dyld_get_image_header(0));
     if(!h||h->magic!=MH_MAGIC_64||h->cputype!=CPU_TYPE_ARM64||h->sizeofcmds>0x4000-sizeof(*h)) return nullptr;
     const auto *p=reinterpret_cast<const uint8_t *>(h)+sizeof(*h), *end=p+h->sizeofcmds;
