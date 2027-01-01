@@ -43,7 +43,11 @@ constexpr NSUInteger SpeedCount=sizeof(SpeedValues)/sizeof(SpeedValues[0]);
 constexpr uintptr_t MyTsumSite=0x9f3d0c,MyTsumCode=0x232c480;
 constexpr uint32_t MyTsumBranch=0x1464e1dd;
 // Restore SP before either load, since the original instruction is SP-relative.
-constexpr uint32_t MyTsumTrampoline[]={0xf81f0ff0,0xb00043d0,0x912c9210,0x88dffe10,0x34000090,0xf84107f0,0xb9419a61,0x179b1e1d,0xf84107f0,0xb9400fe1,0x179b1e1a};
+// Pair tsums (groups of 3 consecutive ids: base, base+1, base+2) store the group id in
+// [x19,#0x198]; dropping that id directly creates the empty pair placeholder, so ask the
+// game's isPairTsum helper (0x40d1d8, reads the 12-byte record table at 0x1eb73b0) and
+// fall back to the original picked id for pair tsums.
+constexpr uint32_t MyTsumTrampoline[]={0xf81f0ff0,0xb00043d0,0x912c9210,0x88dffe10,0xf84107f0,0x340000d0,0xb9419a60,0x9783834f,0x35000060,0xb9419a61,0x14000002,0xb9400fe1,0x179b1e18};
 constexpr uintptr_t MatchSkipStartSite=0x9f16ac,MatchSkipStartCode=0x232c4c0;
 constexpr uint32_t MatchSkipStartBranch=0x1464eb85;
 constexpr uint32_t MatchSkipStartTrampoline[]={0xf81f0ff0,0xb00043d0,0x912c4210,0x88dffe10,0x36000090,0x36080070,0xf84107f0,0x179b148d,0xf84107f0,0x54000040,0x179b148a,0x179b1471};
