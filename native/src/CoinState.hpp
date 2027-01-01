@@ -39,14 +39,6 @@ inline std::uint64_t packExp(std::uint32_t mode,std::uint32_t amount,std::uint32
     if(mode==2&&factor<=kMax)return kModeEnabled|kModeFactor|factor;
     return 0;
 }
-constexpr unsigned kFeatureCount=15;
-struct FeatureFlags{
-    bool coin=false,medal=false,expAmount=false,expFactor=false,scoreAmount=false,scoreFactor=false,instant=false,freeze=false,matchSkip=false,myTsum=false,tsumExp=false,speed=false,infiniteFever=false,instantFever=false,gacha=false;
-};
-inline unsigned enabledCount(const FeatureFlags &f) noexcept {
-    const bool flags[kFeatureCount]={f.coin,f.medal,f.expAmount,f.expFactor,f.scoreAmount,f.scoreFactor,f.instant,f.freeze,f.matchSkip,f.myTsum,f.tsumExp,f.speed,f.infiniteFever,f.instantFever,f.gacha};
-    unsigned n=0;for(bool b:flags)n+=b?1u:0u;return n;
-}
 inline std::uint64_t evaluateExp(std::uint64_t state,std::uint64_t original) noexcept {
     if(!(state&kModeEnabled))return original;
     auto value=state&kMax;

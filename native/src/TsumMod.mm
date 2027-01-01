@@ -203,8 +203,6 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     UIButton *_speedBack,*_speedForward;
     UILabel *_speedValue;
     UILabel *_status,*_medalStatus,*_expStatus,*_factorStatus,*_scoreStatus,*_scoreFactorStatus,*_tsumExpStatus;
-    UIButton *_allOffButton,*_resetButton;
-    UILabel *_summary;
     __weak UIWindow *_window;
     UILabel *_privacyLabel;
     uint32_t *_config;
@@ -246,13 +244,12 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     [surface addSubview:[self label:name frame:CGRectMake(8,0,CGRectGetMinX(s.frame)-14,40) size:15]];return s;
 }
 - (void)save{
-    [self refreshSummary];
     NSUserDefaults *d=NSUserDefaults.standardUserDefaults;
     if(!_keep){[d removeObjectForKey:Pref];return;}
-    [d setObject:@{@"keep":@YES,@"enabled":@(_enabled),@"amount":@(_amount),@"medalEnabled":@(_medalEnabled),@"medalAmount":@(_medalAmount),@"expAmount":@(_expAmount),@"expFactor":@(_factor),@"expMode":@(_expMode),@"scoreAmount":@(_scoreAmount),@"scoreFactor":@(_scoreFactor),@"scoreMode":@(_scoreMode),@"timerMode":@(_timerMode),@"gachaEnabled":@(_gachaEnabled),@"tsumExpEnabled":@(_tsumExpEnabled),@"tsumExpFactor":@(_tsumExpFactor),@"speedEnabled":@(_speedEnabled),@"speedIndex":@(_speedIndex),@"myTsumEnabled":@(_myTsumEnabled),@"infiniteFeverEnabled":@(_infiniteFeverEnabled),@"instantFeverEnabled":@(_instantFeverEnabled),@"privacy":@(_privacy),@"page":@(_pageIndex)} forKey:Pref];
+    [d setObject:@{@"keep":@YES,@"enabled":@(_enabled),@"amount":@(_amount),@"medalEnabled":@(_medalEnabled),@"medalAmount":@(_medalAmount),@"expAmount":@(_expAmount),@"expFactor":@(_factor),@"expMode":@(_expMode),@"scoreAmount":@(_scoreAmount),@"scoreFactor":@(_scoreFactor),@"scoreMode":@(_scoreMode),@"timerMode":@(_timerMode),@"gachaEnabled":@(_gachaEnabled),@"tsumExpEnabled":@(_tsumExpEnabled),@"tsumExpFactor":@(_tsumExpFactor),@"speedEnabled":@(_speedEnabled),@"speedIndex":@(_speedIndex),@"myTsumEnabled":@(_myTsumEnabled),@"infiniteFeverEnabled":@(_infiniteFeverEnabled),@"instantFeverEnabled":@(_instantFeverEnabled),@"privacy":@(_privacy)} forKey:Pref];
 }
 - (void)load{
-    _keep=YES;_pageIndex=0;_amount=5;_medalAmount=5;_expAmount=10000;_factor=1000;_expMode=0;_scoreAmount=1000000;_scoreFactor=2;_scoreMode=0;_timerMode=0;_gachaEnabled=NO;_tsumExpEnabled=NO;_tsumExpFactor=1000;_speedEnabled=NO;_speedIndex=0;_myTsumEnabled=NO;_infiniteFeverEnabled=NO;_instantFeverEnabled=NO;
+    _keep=YES;_amount=5;_medalAmount=5;_expAmount=10000;_factor=1000;_expMode=0;_scoreAmount=1000000;_scoreFactor=2;_scoreMode=0;_timerMode=0;_gachaEnabled=NO;_tsumExpEnabled=NO;_tsumExpFactor=1000;_speedEnabled=NO;_speedIndex=0;_myTsumEnabled=NO;_infiniteFeverEnabled=NO;_instantFeverEnabled=NO;
     NSDictionary *d=[NSUserDefaults.standardUserDefaults dictionaryForKey:Pref];
     if(![d[@"keep"] isKindOfClass:NSNumber.class]||![d[@"keep"] boolValue])return;
     NSNumber *amount=d[@"amount"];
@@ -280,8 +277,6 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     _infiniteFeverEnabled=[d[@"infiniteFeverEnabled"] isKindOfClass:NSNumber.class]&&[d[@"infiniteFeverEnabled"] boolValue];
     _instantFeverEnabled=[d[@"instantFeverEnabled"] isKindOfClass:NSNumber.class]&&[d[@"instantFeverEnabled"] boolValue];
     _privacy=[d[@"privacy"] isKindOfClass:NSNumber.class]&&[d[@"privacy"] boolValue];
-    NSNumber *page=d[@"page"];
-    if([page isKindOfClass:NSNumber.class]&&page.longLongValue>=0&&page.longLongValue<3)_pageIndex=(NSUInteger)page.longLongValue;
 }
 - (UIWindow *)activeWindow{
     UIWindow *fallback=nil;
@@ -339,7 +334,6 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     for(UIView *page in _pages)page.hidden=page.tag!=sender.tag;
     _scroll.contentSize=_pages[_pageIndex].bounds.size;[_scroll setContentOffset:CGPointZero animated:NO];
     for(UIButton *tab in _tabs)[self styleChoice:tab selected:tab==sender];
-    [self save];
 }
 - (void)fieldFocused:(UITextField *)sender{
     CGRect rect=[_scroll convertRect:sender.bounds fromView:sender];[_scroll scrollRectToVisible:CGRectInset(rect,0,-9) animated:YES];
@@ -401,13 +395,6 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     _infiniteFeverSwitch=[self switchRow:@"無限フィーバー" y:186 in:b action:@selector(infiniteFeverChanged) value:_infiniteFeverEnabled];
     _instantFeverSwitch=[self switchRow:@"即フィーバー" y:231 in:b action:@selector(instantFeverChanged) value:_instantFeverEnabled];
     _gachaSwitch=[self switchRow:@"ガチャスキップ" y:276 in:b action:@selector(gachaChanged) value:_gachaEnabled];
-    _summary=[self label:@"" frame:CGRectMake(16,10,W-32,30) size:16];_summary.textAlignment=NSTextAlignmentCenter;[c addSubview:_summary];
-    [c addSubview:[self smallLabel:@"一括操作" frame:CGRectMake(16,46,W-32,22)]];
-    _allOffButton=[self button:@"全機能をOFF" frame:CGRectMake(16,80,W-32,44) action:@selector(allFeaturesOff)];
-    _allOffButton.accessibilityLabel=@"全機能をOFF";[c addSubview:_allOffButton];
-    _resetButton=[self button:@"初期設定に戻す" frame:CGRectMake(16,136,W-32,44) action:@selector(confirmReset)];
-    _resetButton.accessibilityLabel=@"初期設定に戻す";[c addSubview:_resetButton];
-    [c addSubview:[self smallLabel:@"数値とトグルを初期値に戻します" frame:CGRectMake(16,190,W-32,22)]];
     UIView *footer=[[UIView alloc]initWithFrame:CGRectMake(0,ActionY-FooterH,W,FooterH)];footer.autoresizingMask=UIViewAutoresizingFlexibleTopMargin;footer.backgroundColor=[UIColor colorWithRed:.14 green:.10 blue:.24 alpha:.80];[p addSubview:footer];
     _keepSwitch=[self switchFor:@"機能保持" right:164 centerY:26 container:footer action:@selector(keepChanged) value:_keep];
     [footer addSubview:[self smallLabel:@"機能保持" frame:CGRectMake(16,5,CGRectGetMinX(_keepSwitch.frame)-22,42)]];
@@ -428,7 +415,7 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
     _panelDrag=[[UIPanGestureRecognizer alloc]initWithTarget:self action:@selector(drag:)];_panelDrag.delegate=self;_panelDrag.maximumNumberOfTouches=2;[p addGestureRecognizer:_panelDrag];[_scroll.panGestureRecognizer requireGestureRecognizerToFail:_panelDrag];
     UILongPressGestureRecognizer *hold=[[UILongPressGestureRecognizer alloc]initWithTarget:self action:@selector(holdDrag:)];hold.minimumPressDuration=.28;hold.allowableMovement=10;hold.cancelsTouchesInView=YES;[p addGestureRecognizer:hold];
     _coin.enabled=_medal.enabled=_expSwitch.enabled=_factorSwitch.enabled=_scoreSwitch.enabled=_scoreFactorSwitch.enabled=_instantSwitch.enabled=_freezeSwitch.enabled=_gachaSwitch.enabled=_tsumExpSwitch.enabled=_speedSwitch.enabled=_myTsumSwitch.enabled=_matchSkipSwitch.enabled=_infiniteFeverSwitch.enabled=_instantFeverSwitch.enabled=_config!=nullptr;if(!_config){_status.text=_medalStatus.text=_expStatus.text=_factorStatus.text=_scoreStatus.text=_scoreFactorStatus.text=_tsumExpStatus.text=@"対象バイナリ不一致";_status.textColor=_medalStatus.textColor=_expStatus.textColor=_factorStatus.textColor=_scoreStatus.textColor=_scoreFactorStatus.textColor=_tsumExpStatus.textColor=UIColor.systemRedColor;}
-    [self refreshPresets];[self refreshSummary];[self selectPage:_tabs[MIN(_pageIndex,(NSUInteger)2)]];
+    [self refreshPresets];[self selectPage:_tabs.firstObject];
 }
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gesture shouldReceiveTouch:(UITouch *)touch {
     if (gesture != _panelDrag) return YES;
@@ -626,38 +613,6 @@ void Publish(uint32_t *ptr,bool enabled,uint32_t amount,uint32_t max){if(ptr)__a
 }
 - (void)infiniteFeverChanged{_infiniteFeverEnabled=_infiniteFeverSwitch.on&&_config!=nullptr;[self publish];[self save];}
 - (void)instantFeverChanged{_instantFeverEnabled=_instantFeverSwitch.on&&_config!=nullptr;[self publish];[self save];}
-- (void)refreshSummary{
-    if(!_summary)return;
-    tsum::FeatureFlags f;
-    f.coin=_enabled;f.medal=_medalEnabled;f.expAmount=_expMode==1;f.expFactor=_expMode==2;
-    f.scoreAmount=_scoreMode==1;f.scoreFactor=_scoreMode==2;
-    f.instant=_timerMode==1;f.freeze=_timerMode==2;f.matchSkip=_timerMode==3;
-    f.myTsum=_myTsumEnabled;f.tsumExp=_tsumExpEnabled;f.speed=_speedEnabled;
-    f.infiniteFever=_infiniteFeverEnabled;f.instantFever=_instantFeverEnabled;f.gacha=_gachaEnabled;
-    _summary.text=[NSString stringWithFormat:@"有効な機能: %u / %u",tsum::enabledCount(f),tsum::kFeatureCount];
-}
-- (void)allFeaturesOff{
-    _enabled=_medalEnabled=_gachaEnabled=_tsumExpEnabled=_speedEnabled=_myTsumEnabled=_infiniteFeverEnabled=_instantFeverEnabled=NO;
-    _expMode=_scoreMode=_timerMode=0;
-    for(UISwitch *s in @[_coin,_medal,_expSwitch,_factorSwitch,_scoreSwitch,_scoreFactorSwitch,_instantSwitch,_freezeSwitch,_gachaSwitch,_tsumExpSwitch,_speedSwitch,_myTsumSwitch,_matchSkipSwitch,_infiniteFeverSwitch,_instantFeverSwitch])[s setOn:NO animated:YES];
-    [self publish];[self save];
-}
-- (void)confirmReset{
-    UIWindow *w=[self activeWindow];if(!w)return;
-    UIViewController *vc=w.rootViewController;while(vc.presentedViewController)vc=vc.presentedViewController;if(!vc)return;
-    UIAlertController *a=[UIAlertController alertControllerWithTitle:@"初期設定に戻しますか？" message:@"数値とトグルをすべて初期値に戻します。" preferredStyle:UIAlertControllerStyleAlert];
-    [a addAction:[UIAlertAction actionWithTitle:@"キャンセル" style:UIAlertActionStyleCancel handler:nil]];
-    [a addAction:[UIAlertAction actionWithTitle:@"戻す" style:UIAlertActionStyleDestructive handler:^(__unused UIAlertAction *action){[self resetDefaults];}]];[vc presentViewController:a animated:YES completion:nil];
-}
-- (void)resetDefaults{
-    _keep=YES;_enabled=_medalEnabled=_gachaEnabled=_tsumExpEnabled=_speedEnabled=_myTsumEnabled=_infiniteFeverEnabled=_instantFeverEnabled=NO;
-    _amount=5;_medalAmount=5;_expAmount=10000;_factor=1000;_expMode=0;_scoreAmount=1000000;_scoreFactor=2;_scoreMode=0;_timerMode=0;_tsumExpFactor=1000;_speedIndex=0;
-    _field.text=@"5";_medalField.text=@"5";_expField.text=@"10000";_factorField.text=@"1000";_scoreField.text=@"1000000";_scoreFactorField.text=@"2";_tsumExpField.text=@"1000";
-    for(UISwitch *s in @[_coin,_medal,_expSwitch,_factorSwitch,_scoreSwitch,_scoreFactorSwitch,_instantSwitch,_freezeSwitch,_gachaSwitch,_tsumExpSwitch,_speedSwitch,_myTsumSwitch,_matchSkipSwitch,_infiniteFeverSwitch,_instantFeverSwitch])[s setOn:NO animated:YES];
-    [_keepSwitch setOn:YES animated:YES];
-    if(_config){_status.text=_medalStatus.text=_expStatus.text=_factorStatus.text=_scoreStatus.text=_scoreFactorStatus.text=_tsumExpStatus.text=@"";}
-    [self refreshPresets];[self refreshSpeed];[self publish];[self save];
-}
 - (void)keepChanged{_keep=_keepSwitch.on;[self save];}
 - (void)privacyChanged{
     BOOL wanted=_privacySwitch.on;

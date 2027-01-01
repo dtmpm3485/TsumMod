@@ -34,13 +34,4 @@ int main(){
     assert(tsum::evaluateExp(tsum::packExp(2,0,0),123)==0);
     assert(tsum::packExp(2,0,0x80000000u)==0);
     assert(tsum::packExp(1,0x80000000u,1)==0);
-
-    tsum::FeatureFlags f;
-    assert(tsum::enabledCount(f)==0);
-    f.coin=true;f.scoreFactor=true;f.gacha=true;
-    assert(tsum::enabledCount(f)==3);
-    f.medal=f.expAmount=f.expFactor=f.scoreAmount=f.instant=f.freeze=f.matchSkip=f.myTsum=f.tsumExp=f.speed=f.infiniteFever=f.instantFever=true;
-    assert(tsum::enabledCount(f)==tsum::kFeatureCount);
-    f.gacha=false;
-    assert(tsum::enabledCount(f)==tsum::kFeatureCount-1);
 }
